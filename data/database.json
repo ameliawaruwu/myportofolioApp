@@ -1,0 +1,198 @@
+{
+  "users": [
+    {
+      "id": "admin_1",
+      "email": "ameliawaruwu50@gmail.com",
+      "password": "$2b$10$AW.SpftMlxXj247R3jaqJ.eBGrDeRvabDnS9mxGwZvRkq75lIF8Rm"
+    }
+  ],
+  "profileSettings": {
+    "main": {
+      "heroTitle": {
+        "id": "Halo, Saya Amelia Waruwu",
+        "en": "Hello, I am Amelia Waruwu"
+      },
+      "heroSubtitle": {
+        "id": "Full-Stack Web Developer & Frontend Specialist",
+        "en": "Full-Stack Web Developer & Frontend Specialist"
+      },
+      "aboutMe": {
+        "id": "Saya adalah seorang Software Engineer yang berfokus pada pembuatan website modern berkualitas tinggi. Dengan keahlian mendalam di React, Node.js, dan Firebase, saya membangun sistem yang cepat, aman, dan responsif sesuai kebutuhan industri.",
+        "en": "I am a Software Engineer focused on crafting high-quality, modern web applications. With in-depth expertise in React, Node.js, and Firebase, I build fast, secure, and responsive systems customized for industry needs."
+      },
+      "cvUrl": "https://example.com/amel-resume.pdf",
+      "aboutPhotos": [
+        "https://images.unsplash.com/photo-1498050108023-c5249f4df085?auto=format&fit=crop&w=1000&q=80",
+        "https://images.unsplash.com/photo-1555066931-4365d14bab8c?auto=format&fit=crop&w=1000&q=80",
+        "https://images.unsplash.com/photo-1517694712202-14dd9538aa97?auto=format&fit=crop&w=1000&q=80"
+      ]
+    }
+  },
+  "skills": [
+    {
+      "id": "1783912757677-86556413",
+      "name": "React.js",
+      "category": "Frontend"
+    },
+    {
+      "id": "1783912757677-588000487",
+      "name": "Tailwind CSS",
+      "category": "Frontend"
+    },
+    {
+      "id": "1783912757677-587867867",
+      "name": "TypeScript",
+      "category": "Frontend"
+    },
+    {
+      "id": "1783912757677-313495554",
+      "name": "Node.js",
+      "category": "Backend"
+    },
+    {
+      "id": "1783912757677-624453110",
+      "name": "Express.js",
+      "category": "Backend"
+    },
+    {
+      "id": "1783912757677-625392131",
+      "name": "Firebase / Firestore",
+      "category": "Backend"
+    },
+    {
+      "id": "1783912757677-32824423",
+      "name": "Git & GitHub",
+      "category": "Tools"
+    },
+    {
+      "id": "1783912757677-847261839",
+      "name": "VS Code",
+      "category": "Tools"
+    }
+  ],
+  "experiences": [
+    {
+      "id": "exp_1",
+      "company": "TechInovasi Digital",
+      "role": "Lead Frontend Engineer",
+      "startDate": "2024-01-15",
+      "endDate": null,
+      "description": {
+        "id": "Memimpin tim beranggotakan 4 orang untuk mengembangkan aplikasi web enterprise responsif berbasis React dan Redux Toolkit. Mengoptimalkan performa loading page hingga 45%.",
+        "en": "Led a 4-person frontend team to build responsive enterprise web applications using React and Redux Toolkit. Optimized loading speed and performance by up to 45%."
+      }
+    },
+    {
+      "id": "exp_2",
+      "company": "Solusi Software Nusantara",
+      "role": "Junior Web Developer",
+      "startDate": "2022-06-01",
+      "endDate": "2023-12-31",
+      "description": {
+        "id": "Membangun API menggunakan Node.js dan Express, mengintegrasikan autentikasi JWT, dan memelihara modul frontend e-commerce menggunakan Tailwind CSS.",
+        "en": "Built backend APIs using Node.js and Express, integrated secure JWT authentication, and maintained dynamic e-commerce frontend modules styled with Tailwind CSS."
+      }
+    },
+    {
+      "id": "1783924360680-505399057",
+      "company": "Asprak 1",
+      "role": "UID",
+      "description": {
+        "id": "-",
+        "en": "-"
+      },
+      "startDate": "2026-07-16",
+      "endDate": "2026-07-22"
+    },
+    {
+      "id": "1783924381551-717923961",
+      "company": "Asprak 2",
+      "role": "SIM",
+      "description": {
+        "id": "JVSJVIUVUID",
+        "en": "CBGDS G YSDG"
+      },
+      "startDate": "2026-07-16",
+      "endDate": "2026-07-29"
+    }
+  ],
+  "educations": [
+    {
+      "id": "edu_1",
+      "institution": "Universitas Bina Nusantara",
+      "degree": "Sarjana Komputer (S.Kom) - Teknik Informatika",
+      "startYear": 2018,
+      "endYear": 2022,
+      "gpa": "3.88 / 4.00 (Cum Laude)"
+    }
+  ],
+  "certifications": [
+    {
+      "id": "cert_1",
+      "title": "Google UX Design Professional Certificate",
+      "issuer": "Coursera",
+      "credentialUrl": "https://coursera.org/verify/example-ux"
+    },
+    {
+      "id": "cert_2",
+      "title": "AWS Certified Developer - Associate",
+      "issuer": "Amazon Web Services (AWS)",
+      "credentialUrl": "https://aws.amazon.com/verification"
+    },
+    {
+      "id": "cert_3",
+      "title": "Meta Front-End Developer Professional Certificate",
+      "issuer": "Coursera / Meta",
+      "credentialUrl": "https://coursera.org/verify/example-meta"
+    }
+  ],
+  "projects": [
+    {
+      "id": "1783924202072-594698808",
+      "title": "HealthRisk",
+      "description": {
+        "id": "Project Dasar Ilmu Data ",
+        "en": "Project Dasar Ilmu Data "
+      },
+      "imageUrl": "/uploads/1783924202060-540727279.png",
+      "demoUrl": "",
+      "repoUrl": "",
+      "skills": [
+        "TypeScript",
+        "VS Code"
+      ]
+    },
+    {
+      "id": "1783931781421-822740026",
+      "title": "Hallo Warga ",
+      "description": {
+        "id": "nannana",
+        "en": "annana"
+      },
+      "imageUrl": "/uploads/1783931781415-488498105.png",
+      "demoUrl": "https://chatgpt.com/c/6a549b6b-8fdc-83ec-9549-731805e9f5d4",
+      "repoUrl": "https://chatgpt.com/c/6a549b6b-8fdc-83ec-9549-731805e9f5d4",
+      "skills": [
+        "Tailwind CSS",
+        "Git & GitHub",
+        "VS Code"
+      ]
+    },
+    {
+      "id": "1783931870958-418883534",
+      "title": "Yes",
+      "description": {
+        "id": "ssss",
+        "en": "sss"
+      },
+      "imageUrl": "https://chatgpt.com/c/6a549b6b-8fdc-83ec-9549-731805e9f5d4",
+      "demoUrl": "https://chatgpt.com/c/6a549b6b-8fdc-83ec-9549-731805e9f5d4",
+      "repoUrl": "https://chatgpt.com/c/6a549b6b-8fdc-83ec-9549-731805e9f5d4",
+      "skills": [
+        "Tailwind CSS",
+        "Firebase / Firestore"
+      ]
+    }
+  ],
+  "contacts": []
+}

@@ -1,0 +1,127 @@
+@import url('https://fonts.googleapis.com/css2?family=Poppins:ital,wght@0,100;0,200;0,300;0,400;0,500;0,600;0,700;0,800;0,900;1,400&family=JetBrains+Mono:wght@400;500;600&display=swap');
+@import "tailwindcss";
+
+@theme {
+  --font-sans: "Poppins", ui-sans-serif, system-ui, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, monospace;
+}
+
+/* ----------------------------------------------------
+   1. SOFT DARK MODE BACKGROUND (Not Pitch Black)
+   ---------------------------------------------------- */
+body {
+  background-color: #f8fafc;
+  color: #0f172a;
+  transition: background-color 0.3s ease, color 0.3s ease;
+}
+
+/* Override pitch black with a sophisticated, bold Midnight Blue (#060d1f / #0f172a) */
+.dark body,
+.dark html {
+  background-color: #060d1f !important;
+  color: #e2e8f0 !important;
+}
+
+/* Background Grid Pattern with bold blue luminescence */
+.bg-grid-pattern {
+  background-size: 40px 40px;
+  background-image: 
+    linear-gradient(to right, rgba(37, 99, 235, 0.08) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(37, 99, 235, 0.08) 1px, transparent 1px);
+}
+.dark .bg-grid-pattern {
+  background-image: 
+    linear-gradient(to right, rgba(56, 189, 248, 0.14) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(56, 189, 248, 0.14) 1px, transparent 1px);
+}
+
+/* ----------------------------------------------------
+   2. TYPOGRAPHY & TITLE GRADIENT CLASSES (BOLD BLUE)
+   ---------------------------------------------------- */
+.title-gradient-primary {
+  background: linear-gradient(135deg, #0f172a 0%, #1d4ed8 50%, #0284c7 100%);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+}
+.dark .title-gradient-primary {
+  background: linear-gradient(135deg, #ffffff 0%, #60a5fa 50%, #38bdf8 100%);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+}
+
+.title-gradient-indigo {
+  background: linear-gradient(135deg, #2563eb 0%, #0284c7 50%, #06b6d4 100%);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+}
+.dark .title-gradient-indigo {
+  background: linear-gradient(135deg, #60a5fa 0%, #38bdf8 50%, #22d3ee 100%);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+}
+
+.title-gradient-warm {
+  background: linear-gradient(135deg, #1e40af 0%, #2563eb 50%, #0ea5e9 100%);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+}
+.dark .title-gradient-warm {
+  background: linear-gradient(135deg, #93c5fd 0%, #60a5fa 50%, #38bdf8 100%);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+}
+
+/* ----------------------------------------------------
+   3. GLASS & GLOW CARD POLISH
+   ---------------------------------------------------- */
+.glass-card {
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+}
+
+@custom-variant dark (&:where(.dark, .dark *));
+
+/* Custom global overrides */
+html {
+  scroll-behavior: smooth;
+}
+
+/* Scrollbar customizations */
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+::-webkit-scrollbar-thumb {
+  background: rgba(37, 99, 235, 0.25);
+  border-radius: 9999px;
+}
+.dark ::-webkit-scrollbar-thumb {
+  background: rgba(56, 189, 248, 0.35);
+}
+::-webkit-scrollbar-thumb:hover {
+  background: rgba(56, 189, 248, 0.55);
+}
+
+/* ----------------------------------------------------
+   4. ANTI-CLIPPING / DESCENDER FIX (PREVENT TERPOTONG)
+   ---------------------------------------------------- */
+/* Fix for descenders (g, y, j, p, q) getting clipped when using bg-clip-text with Poppins/system fonts */
+[class*="bg-clip-text"],
+.bg-clip-text {
+  padding-bottom: 0.18em !important;
+  line-height: normal !important;
+  overflow: visible !important;
+}
+
+/* Ensure buttons and navigation pills never clip font descenders or wrap awkwardly */
+button,
+a[class*="rounded-"],
+button[class*="rounded-"] {
+  line-height: normal !important;
+  padding-top: max(0.55rem, inherit);
+  padding-bottom: max(0.55rem, inherit);
+  overflow: visible !important;
+}

@@ -1,0 +1,6 @@
+{
+  "name": "Professional Portfolio with Admin CMS",
+  "description": "A professional responsive dark/light mode portfolio with dynamic content management capabilities powered by Express, Node.js and Firestore.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
