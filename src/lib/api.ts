@@ -424,7 +424,7 @@ export const api = {
     return handleResponse(res);
   },
 
-  // Generic image upload, returns { imageUrl: "/uploads/..." }
+  // Generic image upload, returns { imageUrl } (CDN URL, or /uploads/... without a CDN)
   async uploadImage(file: File): Promise<{ imageUrl: string }> {
     const formData = new FormData();
     formData.append("image", file);

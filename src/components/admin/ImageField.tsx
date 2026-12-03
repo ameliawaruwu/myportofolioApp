@@ -9,7 +9,7 @@ interface ImageFieldProps {
   placeholder?: string;
 }
 
-/** Image input: paste a URL or upload a file to /uploads. */
+/** Image input: paste a URL or upload a file (stored on the CDN, or /uploads without one). */
 export const ImageField: React.FC<ImageFieldProps> = ({ label, value, onChange, placeholder }) => {
   const [uploading, setUploading] = useState(false);
   const inputRef = useRef<HTMLInputElement>(null);

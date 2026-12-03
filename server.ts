@@ -13,6 +13,7 @@ import bcrypt from "bcryptjs";
 import multer from "multer";
 import { createServer as createViteServer } from "vite";
 import { DB_NAME, initDatabase, loadDB, migrateFromJsonIfEmpty, saveDB } from "./db";
+import { isCdnEnabled, uploadToCdn } from "./cdn";
 
 // Define extend interface for Request to store user from JWT
 interface AuthenticatedRequest extends Request {
@@ -53,21 +54,25 @@ function recordLoginFail(key: string) {
   else entry.count++;
 }
 
-// Set up Multer for local file storage (uploads)
+// Uploads are kept in memory, then sent to the CDN (or written to
+// public/uploads when the CDN is not configured) by storeUpload().
 const uploadDir = path.join(process.cwd(), "public", "uploads");
 if (!fs.existsSync(uploadDir)) {
   fs.mkdirSync(uploadDir, { recursive: true });
 }
 
-const storage = multer.diskStorage({
-  destination: (req, file, cb) => {
-    cb(null, uploadDir);
-  },
-  filename: (req, file, cb) => {
-    const uniqueSuffix = Date.now() + "-" + Math.round(Math.random() * 1e9);
-    cb(null, uniqueSuffix + path.extname(file.originalname));
-  },
-});
+const storage = multer.memoryStorage();
+
+/** Saves an uploaded image and returns the URL to store in the database. */
+async function storeUpload(file: Express.Multer.File): Promise<string> {
+  const ext = path.extname(file.originalname).toLowerCase();
+  const name = Date.now() + "-" + Math.round(Math.random() * 1e9) + ext;
+  if (isCdnEnabled()) {
+    return uploadToCdn(file.buffer, name, file.mimetype || "application/octet-stream");
+  }
+  await fs.promises.writeFile(path.join(uploadDir, name), file.buffer);
+  return `/uploads/${name}`;
+}
 
 const upload = multer({
   storage,
@@ -342,7 +347,7 @@ async function startServer() {
         let imageUrl = req.body.imageUrl || "";
 
         if (req.file) {
-          imageUrl = `/uploads/${req.file.filename}`;
+          imageUrl = await storeUpload(req.file);
         }
 
         if (!title || !description || !imageUrl) {
@@ -401,7 +406,7 @@ async function startServer() {
         }
 
         if (req.file) {
-          imageUrl = `/uploads/${req.file.filename}`;
+          imageUrl = await storeUpload(req.file);
         }
 
         const data = await loadDB();
@@ -449,7 +454,7 @@ async function startServer() {
       const { name, category } = req.body;
       let iconUrl = req.body.iconUrl || null;
       if (req.file) {
-        iconUrl = `/uploads/${req.file.filename}`;
+        iconUrl = await storeUpload(req.file);
       }
       if (!name || !category) {
         res.status(400).json({ error: "Name and category are required" });
@@ -476,7 +481,7 @@ async function startServer() {
       const { name, category } = req.body;
       let iconUrl = req.body.iconUrl || null;
       if (req.file) {
-        iconUrl = `/uploads/${req.file.filename}`;
+        iconUrl = await storeUpload(req.file);
       }
       const data = await loadDB();
       const idx = data.skills.findIndex((s: any) => s.id === id);
@@ -879,7 +884,12 @@ async function startServer() {
       res.status(400).json({ error: "No image uploaded" });
       return;
     }
-    res.status(201).json({ imageUrl: `/uploads/${req.file.filename}` });
+    try {
+      res.status(201).json({ imageUrl: await storeUpload(req.file) });
+    } catch (err: any) {
+      console.error("Upload failed:", err.message);
+      res.status(502).json({ error: err.message || "Gagal mengunggah gambar" });
+    }
   });
 
   // ---------------- VITE MIDDLEWARE SETUP ----------------

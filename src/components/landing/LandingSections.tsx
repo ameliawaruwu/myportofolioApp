@@ -21,7 +21,7 @@ import {
   Trophy,
 } from "lucide-react";
 import Stack from "./Stack";
-import { AboutPhotoCarousel, convertDriveToDirectImage, getSkillIconUrl } from "../AboutPhotoCarousel";
+import { convertDriveToDirectImage, getSkillIconUrl } from "../AboutPhotoCarousel";
 import type { Certification, Education, Experience, ProfileSettings, Project, Skill } from "../../types";
 
 type Lang = "id" | "en";
@@ -35,6 +35,13 @@ const CARD =
 const GRADIENT_TEXT =
   "bg-gradient-to-r from-blue-600 via-blue-500 to-sky-600 dark:from-blue-300 dark:to-sky-300 bg-clip-text text-transparent";
 const OUTLINE: React.CSSProperties = { WebkitTextStroke: "2px #e070a2", color: "transparent" };
+
+/** Flat pastel tones cycled across flat cards (blue = pink, sky = lavender). */
+const FLAT_TONES = [
+  { bar: "bg-blue-200", fill: "bg-blue-100 dark:bg-blue-400/15", chip: "bg-blue-100" },
+  { bar: "bg-sky-200", fill: "bg-sky-100 dark:bg-sky-400/15", chip: "bg-sky-100" },
+  { bar: "bg-amber-200", fill: "bg-amber-100 dark:bg-amber-300/15", chip: "bg-amber-100" },
+];
 
 /** Big faint watermark word behind a section heading. */
 function SectionTitle({ watermark, title }: { watermark: string; title: string }) {
@@ -178,22 +185,16 @@ export function HomeSection({
 
         <div className="relative grid grid-cols-1 md:grid-cols-2 lg:grid-cols-12 gap-6 lg:gap-5 items-start">
           {/* ---------- Left column: photo + experience */}
-          <div className="lg:col-span-4 flex flex-col gap-6 lg:pt-6">
+          <div className="lg:col-span-4 flex flex-col gap-12 lg:pt-6">
             <CollageCard tilt={-3} className="bg-white/90 dark:bg-[#2a1d33]/90 p-3 max-w-[300px] mx-auto w-full">
-              <div
-                className={`relative ${
-                  !profile.avatarUrl && photos.length > 0 ? "" : "aspect-[4/5]"
-                } rounded-[1.1rem] overflow-hidden bg-gradient-to-b from-blue-100 via-sky-100 to-cyan-100 dark:from-blue-500/20 dark:to-[#2a1d33]`}
-              >
-                {profile.avatarUrl ? (
+              <div className="relative aspect-[3/4] rounded-[1.1rem] overflow-hidden bg-gradient-to-b from-blue-100 via-sky-100 to-cyan-100 dark:from-blue-500/20 dark:to-[#2a1d33]">
+                {profile.avatarUrl || photos.length > 0 ? (
                   <img
-                    src={convertDriveToDirectImage(profile.avatarUrl)}
+                    src={convertDriveToDirectImage(profile.avatarUrl || photos[0])}
                     alt={name}
                     draggable={false}
-                    className="w-full h-full object-cover object-top pointer-events-none"
+                    className="w-full h-full object-cover object-center pointer-events-none"
                   />
-                ) : photos.length > 0 ? (
-                  <AboutPhotoCarousel photos={photos} lang={lang} />
                 ) : (
                   <div className="w-full h-full flex items-center justify-center">
                     <span className={`text-8xl font-black tracking-tighter ${GRADIENT_TEXT}`}>{initials}</span>
@@ -320,24 +321,54 @@ export function HomeSection({
               id="education"
               tilt={-2}
               delay={0.2}
-              className="bg-gradient-to-br from-blue-100 via-white to-sky-100 dark:from-blue-500/15 dark:to-[#2a1d33] p-5"
+              className="bg-gradient-to-br from-blue-100 via-white to-sky-100 dark:from-blue-500/15 dark:to-[#2a1d33] p-5 pt-6"
             >
-              <CardHeading className="text-blue-700 dark:text-blue-200 flex items-center gap-2 justify-end">
+              {/* decoration: soft blob + dot grid, clipped to the card */}
+              <div aria-hidden className="absolute inset-0 rounded-[1.5rem] overflow-hidden pointer-events-none">
+                <div className="absolute -top-10 -left-10 w-36 h-36 rounded-full bg-gradient-to-br from-sky-300/40 to-blue-300/30 blur-2xl" />
+                <div className="absolute bottom-3 right-3 w-20 h-14 opacity-40 dark:opacity-20 bg-[radial-gradient(circle,#c084fc_1.2px,transparent_1.6px)] [background-size:10px_10px]" />
+              </div>
+
+              <CardHeading className="relative text-blue-700 dark:text-blue-200 flex items-center gap-2 justify-end">
                 <GraduationCap className="w-5 h-5" /> {L(lang, "Pendidikan", "Education")}
               </CardHeading>
-              {educations.length === 0 && <p className="text-sm text-slate-500">-</p>}
-              <div className="flex flex-wrap justify-center gap-4">
-                {educations.slice(0, 2).map((e) => (
-                  <div key={e.id} className="flex flex-col items-center text-center w-[8.5rem]">
-                    <div className="w-[8.5rem] h-[8.5rem] rounded-full border-4 border-white bg-white/70 dark:bg-white/5 shadow-inner flex flex-col items-center justify-center p-3">
-                      <p className="text-xs font-bold text-slate-800 dark:text-white leading-snug line-clamp-3">{e.institution}</p>
-                      {e.gpa && <p className="text-[10px] mt-1 text-blue-600 dark:text-blue-300 font-semibold">IPK {e.gpa.split(/\s/)[0]}</p>}
+              {educations.length === 0 && <p className="relative text-sm text-slate-500">-</p>}
+              <div className="relative space-y-4">
+                {educations.slice(0, 2).map((e) => {
+                  const gpaValue = e.gpa?.split(/\s/)[0];
+                  const [degreeTitle, major] = (e.degree || "").split(/\s+-\s+/);
+                  return (
+                    <div key={e.id} className="flex items-center gap-4">
+                      {/* medal: gradient ring around a cap icon */}
+                      <div className="relative shrink-0">
+                        <div className="w-[5.5rem] h-[5.5rem] rounded-full p-[3px] bg-gradient-to-br from-blue-500 via-sky-400 to-amber-300 shadow-lg shadow-blue-300/40 dark:shadow-none">
+                          <div className="w-full h-full rounded-full bg-white dark:bg-[#2a1d33] flex flex-col items-center justify-center border-4 border-dashed border-blue-100 dark:border-white/10">
+                            <GraduationCap className="w-7 h-7 text-blue-600 dark:text-blue-300" />
+                            <span className="text-[10px] font-black tracking-wider text-sky-700 dark:text-sky-200 mt-0.5">
+                              {e.endYear || "NOW"}
+                            </span>
+                          </div>
+                        </div>
+                      </div>
+
+                      <div className="min-w-0 text-left">
+                        <p className="text-sm md:text-base font-black text-slate-800 dark:text-white leading-tight">{e.institution}</p>
+                        {degreeTitle && <p className="text-xs font-semibold text-blue-700 dark:text-blue-200 mt-1 leading-snug">{degreeTitle}</p>}
+                        {major && <p className="text-[11px] text-slate-500 dark:text-slate-400 leading-snug">{major}</p>}
+                        <div className="mt-2 flex flex-wrap gap-1.5">
+                          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-white/80 dark:bg-white/5 border border-sky-200 dark:border-sky-400/30 text-[10px] font-bold text-sky-800 dark:text-sky-100">
+                            <Calendar className="w-3 h-3" /> {e.startYear} – {e.endYear || L(lang, "Sekarang", "Present")}
+                          </span>
+                          {gpaValue && (
+                            <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-gradient-to-r from-blue-500 to-sky-500 text-white text-[10px] font-bold shadow-sm">
+                              <Trophy className="w-3 h-3" /> {L(lang, "IPK", "GPA")} {gpaValue}
+                            </span>
+                          )}
+                        </div>
+                      </div>
                     </div>
-                    <p className="mt-2 text-[11px] font-bold text-slate-500 dark:text-slate-400">
-                      {e.startYear} – {e.endYear || L(lang, "Sekarang", "Present")}
-                    </p>
-                  </div>
-                ))}
+                  );
+                })}
               </div>
             </CollageCard>
 
@@ -398,7 +429,6 @@ const CATEGORY_DESC: Record<string, [string, string]> = {
 };
 
 export function SkillsSection({ groupedSkills, lang }: { groupedSkills: Record<string, Skill[]>; lang: Lang }) {
-  const [hovered, setHovered] = useState<string | null>(null);
   const categories = Object.keys(groupedSkills).sort((a, b) => {
     const ia = CATEGORY_ORDER.indexOf(a);
     const ib = CATEGORY_ORDER.indexOf(b);
@@ -412,74 +442,59 @@ export function SkillsSection({ groupedSkills, lang }: { groupedSkills: Record<s
       {categories.length === 0 ? (
         <p className="text-center text-slate-500 dark:text-slate-400 py-12">{L(lang, "Belum ada keahlian.", "No skills yet.")}</p>
       ) : (
-        <div className="flex flex-col border-t border-blue-100 dark:border-blue-500/20">
-          {categories.map((cat) => {
+        <div className="grid md:grid-cols-2 gap-5 md:gap-6">
+          {categories.map((cat, i) => {
             const list = groupedSkills[cat];
-            const on = hovered === cat;
             const desc = CATEGORY_DESC[cat.toLowerCase()];
+            const tone = FLAT_TONES[i % FLAT_TONES.length];
+            // an odd last card spans the full row so the grid stays even
+            const wide = categories.length % 2 === 1 && i === categories.length - 1;
             return (
-              <div
+              <motion.div
                 key={cat}
-                className="group relative border-b border-blue-100 dark:border-blue-500/20 overflow-hidden"
-                onMouseEnter={() => setHovered(cat)}
-                onMouseLeave={() => setHovered(null)}
+                initial={{ opacity: 0, y: 30 }}
+                whileInView={{ opacity: 1, y: 0 }}
+                viewport={{ once: true, margin: "-60px" }}
+                transition={{ duration: 0.4, delay: (i % 2) * 0.08 }}
+                className={`group relative flex flex-col rounded-[1.5rem] border-2 border-[#3b2440] dark:border-blue-200/60 bg-white dark:bg-[#2a1d33] overflow-hidden transition-transform duration-300 hover:-translate-y-1 ${
+                  wide ? "md:col-span-2" : ""
+                }`}
               >
-                <div
-                  className={`absolute inset-0 bg-gradient-to-r from-blue-400 via-blue-300 to-sky-400 dark:from-blue-500/60 dark:to-sky-500/50 transition-transform duration-500 origin-left ${
-                    on ? "scale-x-100" : "scale-x-0"
-                  }`}
-                />
-                <div className="relative z-10 flex flex-col md:flex-row md:items-center justify-between py-10 md:py-12 px-4 md:px-6">
-                  <div className="w-full md:w-1/2">
-                    <h3
-                      className={`text-3xl md:text-5xl font-bold mb-3 transition-colors duration-300 ${
-                        on ? "text-white" : "text-slate-800 dark:text-white"
-                      }`}
-                    >
-                      {cat.toUpperCase()}
-                    </h3>
+                <div className={`relative flex items-start justify-between gap-4 p-6 md:p-7 border-b-2 border-[#3b2440] dark:border-blue-200/60 ${tone.fill}`}>
+                  <span
+                    aria-hidden
+                    className="absolute right-20 -bottom-4 text-[5.5rem] leading-none font-black text-white/60 dark:text-white/5 pointer-events-none select-none"
+                  >
+                    {String(list.length).padStart(2, "0")}
+                  </span>
+                  <div className="relative min-w-0">
+                    <span className="inline-block mb-3 px-2.5 py-0.5 rounded-md border-2 border-[#3b2440] bg-white text-[10px] font-black tracking-[0.2em] text-[#3b2440]">
+                      {String(i + 1).padStart(2, "0")}
+                    </span>
+                    <h3 className="text-2xl md:text-4xl font-black tracking-tight text-[#3b2440] dark:text-white leading-none">{cat.toUpperCase()}</h3>
                     {desc && (
-                      <p className={`text-sm md:text-base max-w-sm transition-colors duration-300 ${on ? "text-white/90" : "text-slate-500 dark:text-slate-400"}`}>
-                        {lang === "id" ? desc[0] : desc[1]}
-                      </p>
+                      <p className="mt-3 text-sm md:text-base font-medium text-slate-700 dark:text-slate-300 max-w-md">{lang === "id" ? desc[0] : desc[1]}</p>
                     )}
                   </div>
-                  <div className="w-full md:w-1/2 flex items-center justify-between md:justify-end mt-6 md:mt-0 gap-6">
-                    <div className={`flex flex-wrap gap-2 md:mr-6 transition-opacity duration-300 ${on ? "md:opacity-0" : "opacity-100"}`}>
-                      {list.map((s) => (
-                        <span
-                          key={s.id}
-                          className="text-xs font-semibold px-3 py-1 rounded-full bg-blue-50 dark:bg-blue-500/10 text-blue-700 dark:text-blue-200 border border-blue-100 dark:border-blue-500/20"
-                        >
-                          {s.name}
-                        </span>
-                      ))}
-                    </div>
-                    <ArrowUpRight
-                      className={`w-8 h-8 shrink-0 transition-all duration-300 ${on ? "text-white rotate-45" : "text-blue-400"}`}
-                    />
-                  </div>
+                  <span className="relative shrink-0 w-11 h-11 md:w-12 md:h-12 rounded-full border-2 border-[#3b2440] bg-white flex items-center justify-center text-[#3b2440] transition-all duration-300 group-hover:bg-[#3b2440] group-hover:text-white group-hover:rotate-45">
+                    <ArrowUpRight className="w-5 h-5" />
+                  </span>
                 </div>
-
-                {/* Floating preview card on hover */}
-                <motion.div
-                  initial={false}
-                  animate={{ opacity: on ? 1 : 0, scale: on ? 1 : 0.9, rotate: on ? 5 : 0 }}
-                  className="absolute right-[18%] top-1/2 -translate-y-1/2 pointer-events-none hidden lg:block z-20"
-                >
-                  <div className="w-56 min-h-32 bg-white rounded-xl shadow-2xl shadow-blue-400/30 p-4 flex flex-wrap gap-2 items-center justify-center border border-blue-100">
-                    {list.slice(0, 6).map((s) => {
-                      const icon = getSkillIconUrl(s);
-                      return (
-                        <div key={s.id} className="flex items-center gap-1.5 text-xs font-bold bg-blue-50 px-2 py-1 rounded text-slate-700">
-                          {icon && <img src={icon} alt="" className="w-4 h-4 object-contain" />}
-                          {s.name}
-                        </div>
-                      );
-                    })}
-                  </div>
-                </motion.div>
-              </div>
+                <div className="flex flex-wrap gap-2 p-5 md:p-6">
+                  {list.map((s) => {
+                    const icon = getSkillIconUrl(s);
+                    return (
+                      <span
+                        key={s.id}
+                        className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border-2 border-[#3b2440]/80 dark:border-blue-200/40 bg-white dark:bg-white/5 text-xs md:text-sm font-bold text-[#3b2440] dark:text-blue-100"
+                      >
+                        {icon && <img src={icon} alt="" className="w-4 h-4 object-contain" />}
+                        {s.name}
+                      </span>
+                    );
+                  })}
+                </div>
+              </motion.div>
             );
           })}
         </div>
@@ -501,7 +516,6 @@ export function ExperienceSection({
   onSeeAll: () => void;
   limit?: number;
 }) {
-  const [hovered, setHovered] = useState<number | null>(null);
   const shown = experiences.slice(0, limit);
 
   return (
@@ -512,72 +526,71 @@ export function ExperienceSection({
         <p className="text-center text-slate-500 dark:text-slate-400 py-12">{L(lang, "Belum ada pengalaman.", "No experience yet.")}</p>
       ) : (
         <div className="relative max-w-5xl mx-auto">
-          <div className="absolute left-4 md:left-1/2 top-0 bottom-0 w-px bg-gradient-to-b from-transparent via-blue-300 dark:via-blue-500/40 to-transparent" />
+          {/* flat dashed spine */}
+          <div className="absolute left-5 md:left-1/2 top-2 bottom-2 -translate-x-1/2 border-l-2 border-dashed border-[#3b2440]/40 dark:border-blue-200/30" />
 
-          <div className="space-y-12 md:space-y-20">
+          <div className="space-y-10 md:space-y-14">
             {shown.map((exp, idx) => {
-              const on = hovered === idx;
               const even = idx % 2 === 0;
+              const tone = FLAT_TONES[idx % FLAT_TONES.length];
+              const current = !exp.endDate;
               const period = `${fmtMonth(exp.startDate, lang)} – ${fmtMonth(exp.endDate, lang)}`;
               return (
                 <motion.div
                   key={exp.id}
-                  initial={{ opacity: 0, y: 50 }}
+                  initial={{ opacity: 0, y: 40 }}
                   whileInView={{ opacity: 1, y: 0 }}
-                  viewport={{ once: true, margin: "-100px" }}
-                  transition={{ duration: 0.5, delay: idx * 0.1 }}
-                  className={`relative flex flex-col md:flex-row ${even ? "md:flex-row-reverse" : ""} items-start md:items-center gap-8 md:gap-16`}
-                  onMouseEnter={() => setHovered(idx)}
-                  onMouseLeave={() => setHovered(null)}
+                  viewport={{ once: true, margin: "-80px" }}
+                  transition={{ duration: 0.45, delay: idx * 0.08 }}
+                  className={`group relative flex flex-col md:flex-row ${even ? "md:flex-row-reverse" : ""} items-start md:items-center gap-6 md:gap-16`}
                 >
-                  <div
-                    className={`absolute left-4 md:left-1/2 w-5 h-5 rounded-full border-4 -translate-x-1/2 mt-7 md:mt-0 z-10 transition-all duration-500 ${
-                      on
-                        ? "bg-blue-500 border-white dark:border-[#1e1424] scale-125 shadow-lg shadow-blue-400/60"
-                        : "bg-white dark:bg-[#1e1424] border-blue-400 shadow shadow-blue-200/60"
-                    }`}
-                  />
+                  {/* numbered diamond marker on the spine */}
+                  <span
+                    className={`absolute left-5 md:left-1/2 -translate-x-1/2 top-5 md:top-1/2 md:-translate-y-1/2 z-10 w-10 h-10 rounded-xl rotate-45 border-2 border-[#3b2440] flex items-center justify-center transition-colors duration-300 ${tone.fill} group-hover:bg-[#3b2440]`}
+                  >
+                    <span className="-rotate-45 text-xs font-black text-[#3b2440] group-hover:text-white transition-colors">
+                      {String(idx + 1).padStart(2, "0")}
+                    </span>
+                  </span>
 
                   <div className={`hidden md:flex flex-1 ${even ? "justify-start" : "justify-end"}`}>
-                    <span
-                      className={`inline-flex items-center gap-2 px-4 py-2 rounded-full text-sm font-bold tracking-wider transition-all duration-500 ${
-                        on
-                          ? "bg-gradient-to-r from-blue-600 to-sky-600 text-white scale-105"
-                          : "bg-blue-50 dark:bg-blue-500/10 text-blue-700 dark:text-blue-200"
-                      }`}
-                    >
+                    <span className="inline-flex items-center gap-2 px-4 py-2 rounded-full border-2 border-[#3b2440] dark:border-blue-200/60 bg-white dark:bg-transparent text-sm font-black tracking-wide text-[#3b2440] dark:text-blue-100">
                       <Calendar className="w-4 h-4" />
                       {period}
                     </span>
                   </div>
 
-                  <div className="flex-1 w-full pl-12 md:pl-0">
-                    <div
-                      className={`${CARD} group relative p-6 md:p-8 rounded-3xl hover:border-blue-300 hover:shadow-xl hover:shadow-blue-200/50 transition-all duration-500 overflow-hidden ${
-                        on ? "-translate-y-1" : ""
-                      }`}
-                    >
-                      <div className="absolute inset-0 bg-gradient-to-br from-blue-50 via-transparent to-sky-50 dark:from-blue-500/10 dark:to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-500" />
-                      <div className="relative z-10">
-                        <span className="md:hidden inline-flex items-center gap-2 px-3 py-1 mb-4 rounded-full bg-blue-50 dark:bg-blue-500/10 text-blue-700 dark:text-blue-200 text-xs font-bold tracking-wider">
-                          <Calendar className="w-3 h-3" />
-                          {period}
+                  <div className="flex-1 w-full pl-14 md:pl-0">
+                    <div className="relative rounded-[1.5rem] border-2 border-[#3b2440] dark:border-blue-200/60 bg-white dark:bg-[#2a1d33] overflow-hidden transition-transform duration-300 group-hover:-translate-y-1">
+                      <div className={`flex items-center justify-between gap-3 px-5 py-2.5 border-b-2 border-[#3b2440] dark:border-blue-200/60 ${tone.bar}`}>
+                        <span className="md:hidden inline-flex items-center gap-1.5 text-[11px] font-black text-[#3b2440]">
+                          <Calendar className="w-3.5 h-3.5" /> {period}
                         </span>
-                        <div className="flex items-center gap-3 mb-1">
-                          <div className="w-10 h-10 rounded-xl bg-blue-50 dark:bg-blue-500/10 text-blue-600 dark:text-blue-300 hidden sm:flex items-center justify-center overflow-hidden shrink-0">
+                        <span className="hidden md:inline text-[11px] font-black tracking-[0.2em] text-[#3b2440]">
+                          {L(lang, "PENGALAMAN", "EXPERIENCE")} {String(idx + 1).padStart(2, "0")}
+                        </span>
+                        {current && (
+                          <span className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-md border-2 border-[#3b2440] bg-white text-[10px] font-black uppercase tracking-wider text-[#3b2440]">
+                            <span className="w-1.5 h-1.5 rounded-full bg-blue-500" /> {L(lang, "Sekarang", "Now")}
+                          </span>
+                        )}
+                      </div>
+                      <div className="p-5 md:p-7">
+                        <div className="flex items-center gap-3">
+                          <div className="w-11 h-11 rounded-xl border-2 border-[#3b2440] bg-white text-[#3b2440] flex items-center justify-center overflow-hidden shrink-0">
                             {exp.imageUrl ? (
                               <img src={convertDriveToDirectImage(exp.imageUrl)} alt={exp.company} className="w-full h-full object-contain" />
                             ) : (
                               <Briefcase className="w-5 h-5" />
                             )}
                           </div>
-                          <h3 className="text-xl md:text-2xl font-bold text-slate-800 dark:text-white">{exp.company}</h3>
+                          <div className="min-w-0">
+                            <h3 className="text-lg md:text-2xl font-black tracking-tight text-slate-800 dark:text-white leading-tight">{exp.company}</h3>
+                            <p className="text-sm md:text-base font-bold text-blue-600 dark:text-blue-300">{exp.role}</p>
+                          </div>
                         </div>
-                        <p className="text-base md:text-lg text-blue-600 dark:text-blue-300 font-semibold sm:ml-[3.25rem] mb-3">{exp.role}</p>
                         {tv(exp.description, lang) && (
-                          <p className="text-sm md:text-base text-slate-600 dark:text-slate-300 leading-relaxed sm:ml-[3.25rem]">
-                            {tv(exp.description, lang)}
-                          </p>
+                          <p className="mt-4 text-sm md:text-base text-slate-600 dark:text-slate-300 leading-relaxed">{tv(exp.description, lang)}</p>
                         )}
                       </div>
                     </div>
@@ -591,7 +604,7 @@ export function ExperienceSection({
             <div className="flex justify-center pt-14">
               <button
                 onClick={onSeeAll}
-                className="group inline-flex items-center gap-2 px-6 py-3 rounded-full bg-gradient-to-r from-blue-600 to-sky-600 text-white text-sm font-semibold shadow-md shadow-blue-500/30 hover:scale-105 transition-transform cursor-pointer"
+                className="group inline-flex items-center gap-2 px-6 py-3 rounded-full border-2 border-[#3b2440] bg-blue-500 text-white text-sm font-bold hover:bg-[#3b2440] transition-colors cursor-pointer"
               >
                 {L(lang, `Lihat Semua Pengalaman (${experiences.length})`, `See All Experience (${experiences.length})`)}
                 <ArrowRight className="w-4 h-4 group-hover:translate-x-1 transition-transform" />
@@ -606,6 +619,28 @@ export function ExperienceSection({
 
 // ---------------------------------------------------------------- PROJECTS
 
+
+/** Project screenshot framed flat; falls back to big initials when missing or broken. */
+function ProjectVisual({ project }: { project: Project }) {
+  const [broken, setBroken] = useState(false);
+  if (!project.imageUrl || broken) {
+    return (
+      <span className="relative w-24 h-24 md:w-28 md:h-28 rounded-2xl border-2 border-[#3b2440] bg-white rotate-[-4deg] flex items-center justify-center text-4xl md:text-5xl font-black text-[#3b2440]">
+        {project.title.slice(0, 2).toUpperCase()}
+      </span>
+    );
+  }
+  return (
+    <img
+      src={convertDriveToDirectImage(project.imageUrl)}
+      alt={project.title}
+      draggable={false}
+      onError={() => setBroken(true)}
+      className="relative max-w-full max-h-full object-contain rounded-xl border-2 border-[#3b2440] bg-white"
+    />
+  );
+}
+
 export function ProjectsSection({
   projects,
   lang,
@@ -619,64 +654,81 @@ export function ProjectsSection({
 }) {
   const cards = useMemo(
     () =>
-      projects.map((p) => (
-        <div
-          key={p.id}
-          className="w-full h-full flex flex-col border border-blue-100 dark:border-blue-500/20 rounded-[1.5rem] bg-white dark:bg-[#2a1d33] overflow-hidden select-none transform-gpu"
-        >
-          <div className="relative w-full h-[45%] shrink-0 flex items-center justify-center p-6 bg-gradient-to-br from-blue-50 via-sky-50 to-cyan-50 dark:from-blue-500/10 dark:to-sky-500/5">
-            {p.imageUrl ? (
-              <img src={convertDriveToDirectImage(p.imageUrl)} alt={p.title} draggable={false} className="w-full h-full object-contain" />
-            ) : (
-              <span className={`text-6xl font-black ${GRADIENT_TEXT}`}>{p.title.slice(0, 2).toUpperCase()}</span>
-            )}
-          </div>
-          <div className="p-6 md:p-8 flex flex-col flex-1 min-h-0">
-            {p.skills && p.skills.length > 0 && (
-              <div className="flex flex-wrap gap-2 mb-4">
-                {p.skills.map((s) => (
-                  <span
-                    key={s}
-                    className="px-3 py-1 rounded-full border border-blue-200 dark:border-blue-500/30 text-[10px] md:text-xs font-bold uppercase tracking-wider text-blue-700 dark:text-blue-200"
-                  >
-                    {s}
-                  </span>
-                ))}
+      projects.map((p, i) => {
+        const tone = FLAT_TONES[i % FLAT_TONES.length];
+        return (
+          <div
+            key={p.id}
+            className="w-full h-full flex flex-col rounded-[1.5rem] border-2 border-[#3b2440] dark:border-blue-200/60 bg-white dark:bg-[#2a1d33] overflow-hidden select-none transform-gpu"
+          >
+            {/* top bar: flat "window" chrome with the project number */}
+            <div className={`flex items-center justify-between px-5 py-2.5 border-b-2 border-[#3b2440] dark:border-blue-200/60 ${tone.bar}`}>
+              <div className="flex gap-1.5">
+                <span className="w-3 h-3 rounded-full bg-blue-400 border-2 border-[#3b2440]" />
+                <span className="w-3 h-3 rounded-full bg-amber-300 border-2 border-[#3b2440]" />
+                <span className="w-3 h-3 rounded-full bg-sky-400 border-2 border-[#3b2440]" />
               </div>
-            )}
-            <h3 className="text-xl md:text-3xl font-black tracking-tight text-slate-800 dark:text-white mb-2 md:mb-3">{p.title}</h3>
-            <p className="text-sm md:text-base text-slate-600 dark:text-slate-300 font-medium mb-4 flex-1 line-clamp-3">
-              {tv(p.description, lang)}
-            </p>
-            <div className="flex items-center gap-5 mt-auto">
-              {p.demoUrl && (
-                <a
-                  href={p.demoUrl}
-                  target="_blank"
-                  rel="noreferrer"
-                  draggable={false}
-                  onClick={(e) => e.stopPropagation()}
-                  className="text-xs md:text-sm font-bold text-blue-700 dark:text-blue-200 border-b-2 border-blue-300 pb-0.5 hover:border-blue-600 transition-colors"
-                >
-                  Live Demo
-                </a>
+              <span className="text-[11px] font-black tracking-[0.2em] text-[#3b2440]">
+                {String(i + 1).padStart(2, "0")} / {String(projects.length).padStart(2, "0")}
+              </span>
+            </div>
+
+            {/* visual block: solid pastel fill, image framed flat */}
+            <div className={`relative w-full h-[42%] shrink-0 flex items-center justify-center p-5 border-b-2 border-[#3b2440] dark:border-blue-200/60 ${tone.fill}`}>
+              <span
+                aria-hidden
+                className="absolute right-4 bottom-0 text-[7rem] md:text-[9rem] leading-[0.8] font-black text-white/60 dark:text-white/10 pointer-events-none"
+              >
+                {String(i + 1).padStart(2, "0")}
+              </span>
+              <ProjectVisual project={p} />
+            </div>
+
+            <div className="p-5 md:p-7 flex flex-col flex-1 min-h-0">
+              <h3 className="text-xl md:text-3xl font-black tracking-tight text-slate-800 dark:text-white mb-2">{p.title}</h3>
+              <p className="text-sm md:text-base text-slate-600 dark:text-slate-300 font-medium mb-4 line-clamp-3">{tv(p.description, lang)}</p>
+              {p.skills && p.skills.length > 0 && (
+                <div className="flex flex-wrap gap-1.5 mb-4">
+                  {p.skills.map((s, k) => (
+                    <span
+                      key={s}
+                      className={`px-2.5 py-1 rounded-md border-2 border-[#3b2440] text-[10px] md:text-[11px] font-black uppercase tracking-wider text-[#3b2440] ${FLAT_TONES[(i + k + 1) % FLAT_TONES.length].chip}`}
+                    >
+                      {s}
+                    </span>
+                  ))}
+                </div>
               )}
-              {p.repoUrl && (
-                <a
-                  href={p.repoUrl}
-                  target="_blank"
-                  rel="noreferrer"
-                  draggable={false}
-                  onClick={(e) => e.stopPropagation()}
-                  className="text-xs md:text-sm font-bold text-blue-700 dark:text-blue-200 border-b-2 border-blue-300 pb-0.5 hover:border-blue-600 transition-colors"
-                >
-                  Source Code
-                </a>
-              )}
+              <div className="flex flex-wrap items-center gap-2.5 mt-auto">
+                {p.demoUrl && (
+                  <a
+                    href={p.demoUrl}
+                    target="_blank"
+                    rel="noreferrer"
+                    draggable={false}
+                    onClick={(e) => e.stopPropagation()}
+                    className="inline-flex items-center gap-1.5 px-4 py-2 rounded-full border-2 border-[#3b2440] bg-[#3b2440] text-white text-xs md:text-sm font-bold hover:bg-blue-600 hover:border-blue-600 transition-colors"
+                  >
+                    Live Demo <ArrowUpRight className="w-4 h-4" />
+                  </a>
+                )}
+                {p.repoUrl && (
+                  <a
+                    href={p.repoUrl}
+                    target="_blank"
+                    rel="noreferrer"
+                    draggable={false}
+                    onClick={(e) => e.stopPropagation()}
+                    className="inline-flex items-center gap-1.5 px-4 py-2 rounded-full border-2 border-[#3b2440] dark:border-blue-200/60 bg-white dark:bg-transparent text-[#3b2440] dark:text-blue-100 text-xs md:text-sm font-bold hover:bg-sky-100 dark:hover:bg-white/10 transition-colors"
+                  >
+                    <Github className="w-4 h-4" /> Source Code
+                  </a>
+                )}
+              </div>
             </div>
           </div>
-        </div>
-      )),
+        );
+      }),
     // The parent re-creates the project array on every render; key on its content
     // so the stack doesn't reset its order while the user is browsing it.
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -694,23 +746,54 @@ export function ProjectsSection({
       ) : projects.length === 0 ? (
         <p className="text-center text-slate-500 dark:text-slate-400 py-20 font-medium">{L(lang, "Belum ada proyek.", "No projects yet.")}</p>
       ) : (
-        <>
-          <div className="w-full max-w-3xl mx-auto h-[70vh] min-h-[520px] md:min-h-[600px] max-h-[720px] relative">
-            <Stack key={projects.map((p) => p.id).join()} cards={cards} randomRotation sensitivity={100} sendToBackOnClick />
-          </div>
-          <p className="text-center text-xs text-slate-400 dark:text-slate-500 mt-8">
-            {L(lang, "Geser atau klik kartu untuk melihat proyek berikutnya", "Drag or click a card to see the next project")}
-          </p>
-          <div className="flex justify-center pt-6">
+        <div className="grid lg:grid-cols-12 gap-10 lg:gap-8 items-center">
+          {/* side panel: flat sticker-style intro + counters */}
+          <div className="lg:col-span-4 order-2 lg:order-1 flex flex-col gap-5">
+            <div className="relative rounded-[1.5rem] border-2 border-[#3b2440] dark:border-blue-200/60 bg-amber-100 dark:bg-amber-200/10 p-6">
+              <span className="absolute -top-3.5 left-6 rotate-[-3deg] px-3 py-1 rounded-md border-2 border-[#3b2440] bg-white text-[10px] font-black uppercase tracking-[0.2em] text-[#3b2440]">
+                {L(lang, "Proyek", "Projects")}
+              </span>
+              <p className="text-6xl md:text-7xl font-black text-[#3b2440] dark:text-amber-100 leading-none mt-2">
+                {String(projects.length).padStart(2, "0")}
+              </p>
+              <p className="mt-3 text-sm font-semibold text-slate-700 dark:text-slate-300 leading-relaxed">
+                {L(
+                  lang,
+                  "Kumpulan karya yang saya bangun, dari ide sampai rilis.",
+                  "A collection of things I've built, from idea to launch."
+                )}
+              </p>
+            </div>
+
+            <div className="flex items-center gap-3 rounded-2xl border-2 border-dashed border-[#3b2440]/40 dark:border-blue-200/30 px-4 py-3">
+              <span className="shrink-0 w-9 h-9 rounded-full border-2 border-[#3b2440] bg-sky-200 flex items-center justify-center text-[#3b2440]">
+                <ArrowRight className="w-4 h-4 -rotate-45" />
+              </span>
+              <p className="text-xs font-semibold text-slate-600 dark:text-slate-400">
+                {L(lang, "Geser atau klik kartu untuk melihat proyek berikutnya", "Drag or click a card to see the next project")}
+              </p>
+            </div>
+
             <button
               onClick={onSeeAll}
-              className="group inline-flex items-center gap-2 px-6 py-3 rounded-full bg-gradient-to-r from-blue-600 to-sky-600 text-white text-sm font-semibold shadow-md shadow-blue-500/30 hover:scale-105 transition-transform cursor-pointer"
+              className="group self-start inline-flex items-center gap-2 px-6 py-3 rounded-full border-2 border-[#3b2440] bg-blue-500 text-white text-sm font-bold hover:bg-[#3b2440] transition-colors cursor-pointer"
             >
               {L(lang, `Lihat Semua Proyek (${projects.length})`, `See All Projects (${projects.length})`)}
               <ArrowRight className="w-4 h-4 group-hover:translate-x-1 transition-transform" />
             </button>
           </div>
-        </>
+
+          {/* the stack, sitting on a flat dotted mat */}
+          <div className="lg:col-span-8 order-1 lg:order-2 relative">
+            <div
+              aria-hidden
+              className="absolute inset-4 md:inset-8 rounded-[2rem] bg-sky-100 dark:bg-sky-400/10 bg-[radial-gradient(circle,#c4a7e7_1.3px,transparent_1.7px)] [background-size:18px_18px]"
+            />
+            <div className="relative w-full max-w-2xl mx-auto h-[70vh] min-h-[520px] md:min-h-[580px] max-h-[680px]">
+              <Stack key={projects.map((p) => p.id).join()} cards={cards} randomRotation sensitivity={100} sendToBackOnClick />
+            </div>
+          </div>
+        </div>
       )}
     </section>
   );
