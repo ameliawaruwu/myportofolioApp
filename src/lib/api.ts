@@ -3,7 +3,9 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
-import { Project, Skill, Education, Experience, Certification, Contact, ProfileSettings } from "../types";
+import { Project, Skill, Education, Experience, Certification, Contact, ProfileSettings, CustomSection } from "../types";
+
+export type MetaCollection = "projects" | "skills" | "experiences" | "educations" | "certifications" | "customSections";
 
 const API_BASE = "/api";
 
@@ -20,7 +22,19 @@ function getHeaders(contentType: string | null = "application/json"): Headers {
   return headers;
 }
 
+/** Fired when the server rejects the stored admin token (expired or invalid). */
+export const AUTH_EXPIRED_EVENT = "amel-auth-expired";
+
+function clearSession() {
+  localStorage.removeItem("amel_portfolio_token");
+  localStorage.removeItem("amel_portfolio_email");
+}
+
 async function handleResponse(response: Response) {
+  if (response.status === 401 && localStorage.getItem("amel_portfolio_token") && !response.url.endsWith("/auth/login")) {
+    clearSession();
+    window.dispatchEvent(new Event(AUTH_EXPIRED_EVENT));
+  }
   if (!response.ok) {
     let errMsg = "An error occurred";
     try {
@@ -49,8 +63,20 @@ export const api = {
   },
 
   logout() {
-    localStorage.removeItem("amel_portfolio_token");
-    localStorage.removeItem("amel_portfolio_email");
+    clearSession();
+  },
+
+  /** Asks the server whether the stored token is still valid. */
+  async verifySession(): Promise<boolean> {
+    if (!localStorage.getItem("amel_portfolio_token")) return false;
+    try {
+      const res = await fetch(`${API_BASE}/auth/me`, { headers: getHeaders(null) });
+      if (res.ok) return true;
+      if (res.status === 401) clearSession();
+      return false;
+    } catch {
+      return false;
+    }
   },
 
   isAuthenticated(): boolean {
@@ -344,6 +370,68 @@ export const api = {
     const res = await fetch(`${API_BASE}/contacts/${id}`, {
       method: "DELETE",
       headers: getHeaders(),
+    });
+    return handleResponse(res);
+  },
+  // Custom Sections (dynamic CMS sections)
+  async getCustomSections(): Promise<CustomSection[]> {
+    const res = await fetch(`${API_BASE}/custom-sections`);
+    return handleResponse(res);
+  },
+
+  async createCustomSection(section: Partial<CustomSection>): Promise<CustomSection> {
+    const res = await fetch(`${API_BASE}/custom-sections`, {
+      method: "POST",
+      headers: getHeaders(),
+      body: JSON.stringify(section),
+    });
+    return handleResponse(res);
+  },
+
+  async updateCustomSection(id: string, section: Partial<CustomSection>): Promise<CustomSection> {
+    const res = await fetch(`${API_BASE}/custom-sections/${id}`, {
+      method: "PUT",
+      headers: getHeaders(),
+      body: JSON.stringify(section),
+    });
+    return handleResponse(res);
+  },
+
+  async deleteCustomSection(id: string): Promise<{ success: boolean }> {
+    const res = await fetch(`${API_BASE}/custom-sections/${id}`, {
+      method: "DELETE",
+      headers: getHeaders(),
+    });
+    return handleResponse(res);
+  },
+
+  // Visibility & order for any collection
+  async setVisibility(collection: MetaCollection, id: string, isVisible: boolean): Promise<any> {
+    const res = await fetch(`${API_BASE}/meta/${collection}/${id}`, {
+      method: "PATCH",
+      headers: getHeaders(),
+      body: JSON.stringify({ isVisible }),
+    });
+    return handleResponse(res);
+  },
+
+  async setOrder(collection: MetaCollection, ids: string[]): Promise<{ success: boolean }> {
+    const res = await fetch(`${API_BASE}/meta/${collection}/order`, {
+      method: "PUT",
+      headers: getHeaders(),
+      body: JSON.stringify({ ids }),
+    });
+    return handleResponse(res);
+  },
+
+  // Generic image upload, returns { imageUrl: "/uploads/..." }
+  async uploadImage(file: File): Promise<{ imageUrl: string }> {
+    const formData = new FormData();
+    formData.append("image", file);
+    const res = await fetch(`${API_BASE}/upload`, {
+      method: "POST",
+      headers: getHeaders(null),
+      body: formData,
     });
     return handleResponse(res);
   },

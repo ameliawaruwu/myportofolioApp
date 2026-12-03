@@ -1,5 +1,6 @@
 import React from "react";
 import { Plus, Edit3, Trash2 } from "lucide-react";
+import { MetaControls, isShown } from "./AdminMetaControls";
 import { Certification } from "../../types";
 
 interface AdminCertificationsTabProps {
@@ -45,11 +46,12 @@ export const AdminCertificationsTab: React.FC<AdminCertificationsTabProps> = ({
               </tr>
             ) : (
               certifications.map((c) => (
-                <tr key={c.id} className="hover:bg-slate-50/50 dark:hover:bg-zinc-900/20">
+                <tr key={c.id} className={`hover:bg-slate-50/50 dark:hover:bg-zinc-900/20 ${isShown(c) ? "" : "opacity-50"}`}>
                   <td className="px-6 py-3 font-semibold">{c.title}</td>
                   <td className="px-6 py-3">{c.issuer}</td>
                   <td className="px-6 py-3 text-center">
-                    <div className="flex items-center justify-center gap-2">
+                    <div className="flex items-center justify-center gap-1">
+                      <MetaControls collection="certifications" items={certifications} item={c} />
                       <button
                         onClick={() => openCmsModal("edit", "certs", c)}
                         className="p-1.5 rounded-lg hover:bg-slate-100 dark:hover:bg-zinc-800 text-blue-600 dark:text-blue-400"

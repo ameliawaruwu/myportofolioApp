@@ -4,69 +4,135 @@
 @theme {
   --font-sans: "Poppins", ui-sans-serif, system-ui, sans-serif;
   --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, monospace;
+
+  /* SOFT PASTEL PALETTE: blue -> blush pink, sky/indigo -> lavender, cyan -> butter peach.
+     Light stops stay pastel; mid stops are soft-but-readable for text/buttons;
+     900/950 are plum, used only as dark-mode tints. */
+  --color-blue-50: #fff4f8;
+  --color-blue-100: #ffe6f0;
+  --color-blue-200: #fdd0e2;
+  --color-blue-300: #fab6d0;
+  --color-blue-400: #f69cc0;
+  --color-blue-500: #ef86b2;
+  --color-blue-600: #e070a2;
+  --color-blue-700: #cc5f90;
+  --color-blue-800: #b4527f;
+  --color-blue-900: #4a2340;
+  --color-blue-950: #2e1629;
+
+  --color-sky-50: #f8f4ff;
+  --color-sky-100: #f0e8ff;
+  --color-sky-200: #e3d5ff;
+  --color-sky-300: #d3bfff;
+  --color-sky-400: #c2a9fb;
+  --color-sky-500: #b095f5;
+  --color-sky-600: #a084ec;
+  --color-sky-700: #8f72dc;
+  --color-sky-800: #7c62c4;
+  --color-sky-900: #3b2a5e;
+  --color-sky-950: #241a3b;
+
+  --color-indigo-50: #f8f4ff;
+  --color-indigo-100: #f0e8ff;
+  --color-indigo-200: #e3d5ff;
+  --color-indigo-300: #d3bfff;
+  --color-indigo-400: #c2a9fb;
+  --color-indigo-500: #b095f5;
+  --color-indigo-600: #a084ec;
+  --color-indigo-700: #8f72dc;
+  --color-indigo-800: #7c62c4;
+  --color-indigo-900: #3b2a5e;
+  --color-indigo-950: #241a3b;
+
+  --color-cyan-50: #fffbec;
+  --color-cyan-100: #fff4cc;
+  --color-cyan-200: #ffeaa6;
+  --color-cyan-300: #ffdd8a;
+  --color-cyan-400: #fdcf7c;
+  --color-cyan-500: #f9bf72;
+  --color-cyan-600: #f0ad66;
+  --color-cyan-700: #e09a58;
+  --color-cyan-800: #c9874c;
+  --color-cyan-900: #4d3420;
+  --color-cyan-950: #2e2014;
 }
 
 /* ----------------------------------------------------
    1. SOFT DARK MODE BACKGROUND (Not Pitch Black)
    ---------------------------------------------------- */
 body {
-  background-color: #f8fafc;
-  color: #0f172a;
+  background-color: #fff8fb;
+  color: #3f2a3a;
   transition: background-color 0.3s ease, color 0.3s ease;
 }
 
-/* Override pitch black with a sophisticated, bold Midnight Blue (#060d1f / #0f172a) */
+/* Soft plum dark mode (no navy) */
 .dark body,
 .dark html {
-  background-color: #060d1f !important;
-  color: #e2e8f0 !important;
+  background-color: #1e1424 !important;
+  color: #f5e9f1 !important;
 }
 
-/* Background Grid Pattern with bold blue luminescence */
+/* Soft pastel page wash: blush -> lavender -> butter */
+.bg-pastel-wash {
+  background:
+    radial-gradient(60% 50% at 0% 0%, rgba(253, 208, 226, 0.55) 0%, transparent 70%),
+    radial-gradient(50% 45% at 100% 10%, rgba(227, 213, 255, 0.55) 0%, transparent 70%),
+    radial-gradient(55% 45% at 50% 100%, rgba(255, 234, 166, 0.4) 0%, transparent 70%),
+    #fff8fb;
+}
+.dark .bg-pastel-wash {
+  background:
+    radial-gradient(60% 50% at 0% 0%, rgba(239, 134, 178, 0.12) 0%, transparent 70%),
+    radial-gradient(50% 45% at 100% 10%, rgba(176, 149, 245, 0.12) 0%, transparent 70%),
+    #1e1424;
+}
+
+/* Background Grid Pattern, soft pink lines */
 .bg-grid-pattern {
   background-size: 40px 40px;
-  background-image: 
-    linear-gradient(to right, rgba(37, 99, 235, 0.08) 1px, transparent 1px),
-    linear-gradient(to bottom, rgba(37, 99, 235, 0.08) 1px, transparent 1px);
+  background-image:
+    linear-gradient(to right, rgba(239, 134, 178, 0.10) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(239, 134, 178, 0.10) 1px, transparent 1px);
 }
 .dark .bg-grid-pattern {
-  background-image: 
-    linear-gradient(to right, rgba(56, 189, 248, 0.14) 1px, transparent 1px),
-    linear-gradient(to bottom, rgba(56, 189, 248, 0.14) 1px, transparent 1px);
+  background-image:
+    linear-gradient(to right, rgba(194, 169, 251, 0.10) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(194, 169, 251, 0.10) 1px, transparent 1px);
 }
 
 /* ----------------------------------------------------
    2. TYPOGRAPHY & TITLE GRADIENT CLASSES (BOLD BLUE)
    ---------------------------------------------------- */
 .title-gradient-primary {
-  background: linear-gradient(135deg, #0f172a 0%, #1d4ed8 50%, #0284c7 100%);
+  background: linear-gradient(135deg, #e070a2 0%, #a084ec 55%, #f0ad66 100%);
   -webkit-background-clip: text;
   -webkit-text-fill-color: transparent;
 }
 .dark .title-gradient-primary {
-  background: linear-gradient(135deg, #ffffff 0%, #60a5fa 50%, #38bdf8 100%);
+  background: linear-gradient(135deg, #fdd0e2 0%, #e3d5ff 50%, #ffeaa6 100%);
   -webkit-background-clip: text;
   -webkit-text-fill-color: transparent;
 }
 
 .title-gradient-indigo {
-  background: linear-gradient(135deg, #2563eb 0%, #0284c7 50%, #06b6d4 100%);
+  background: linear-gradient(135deg, #ef86b2 0%, #b095f5 50%, #f9bf72 100%);
   -webkit-background-clip: text;
   -webkit-text-fill-color: transparent;
 }
 .dark .title-gradient-indigo {
-  background: linear-gradient(135deg, #60a5fa 0%, #38bdf8 50%, #22d3ee 100%);
+  background: linear-gradient(135deg, #fab6d0 0%, #d3bfff 50%, #ffdd8a 100%);
   -webkit-background-clip: text;
   -webkit-text-fill-color: transparent;
 }
 
 .title-gradient-warm {
-  background: linear-gradient(135deg, #1e40af 0%, #2563eb 50%, #0ea5e9 100%);
+  background: linear-gradient(135deg, #e070a2 0%, #f0ad66 100%);
   -webkit-background-clip: text;
   -webkit-text-fill-color: transparent;
 }
 .dark .title-gradient-warm {
-  background: linear-gradient(135deg, #93c5fd 0%, #60a5fa 50%, #38bdf8 100%);
+  background: linear-gradient(135deg, #fab6d0 0%, #ffdd8a 100%);
   -webkit-background-clip: text;
   -webkit-text-fill-color: transparent;
 }
@@ -86,6 +152,21 @@ html {
   scroll-behavior: smooth;
 }
 
+/* Lenis smooth scrolling */
+html.lenis,
+html.lenis body {
+  height: auto;
+}
+.lenis.lenis-smooth {
+  scroll-behavior: auto !important;
+}
+.lenis.lenis-smooth [data-lenis-prevent] {
+  overscroll-behavior: contain;
+}
+.lenis.lenis-stopped {
+  overflow: hidden;
+}
+
 /* Scrollbar customizations */
 ::-webkit-scrollbar {
   width: 6px;
@@ -95,14 +176,14 @@ html {
   background: transparent;
 }
 ::-webkit-scrollbar-thumb {
-  background: rgba(37, 99, 235, 0.25);
+  background: rgba(239, 134, 178, 0.35);
   border-radius: 9999px;
 }
 .dark ::-webkit-scrollbar-thumb {
-  background: rgba(56, 189, 248, 0.35);
+  background: rgba(194, 169, 251, 0.35);
 }
 ::-webkit-scrollbar-thumb:hover {
-  background: rgba(56, 189, 248, 0.55);
+  background: rgba(176, 149, 245, 0.55);
 }
 
 /* ----------------------------------------------------

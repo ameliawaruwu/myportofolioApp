@@ -1,6 +1,7 @@
 import React from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { X } from "lucide-react";
+import { ImageField } from "./ImageField";
 import { Project, Skill, Education } from "../../types";
 
 interface CmsModalProps {
@@ -429,6 +430,12 @@ export const CmsModal: React.FC<CmsModalProps> = ({
                     />
                   </div>
 
+                  <ImageField
+                    label="Logo perusahaan (opsional)"
+                    value={expForm.imageUrl || ""}
+                    onChange={(url) => setExpForm({ ...expForm, imageUrl: url })}
+                  />
+
                   <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                     <div className="space-y-1">
                       <label className="text-xs font-bold text-slate-500">{t.placeholderDescId}</label>
@@ -532,6 +539,22 @@ export const CmsModal: React.FC<CmsModalProps> = ({
                   placeholder="https://coursera.org/verify/..."
                 />
               </div>
+
+              <div className="space-y-1">
+                <label className="text-xs font-bold text-slate-500">Tanggal terbit (opsional)</label>
+                <input
+                  type="month"
+                  value={certForm.issuedAt || ""}
+                  onChange={(e) => setCertForm({ ...certForm, issuedAt: e.target.value })}
+                  className="w-full px-4 py-2.5 rounded-2xl border border-slate-200 dark:border-zinc-800 bg-transparent text-sm"
+                />
+              </div>
+
+              <ImageField
+                label="Gambar sertifikat (opsional)"
+                value={certForm.imageUrl || ""}
+                onChange={(url) => setCertForm({ ...certForm, imageUrl: url })}
+              />
 
               <div className="flex justify-end gap-3 pt-4 border-t border-slate-100 dark:border-zinc-800">
                 <button

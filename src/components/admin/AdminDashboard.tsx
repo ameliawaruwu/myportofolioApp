@@ -1,6 +1,7 @@
 import React from "react";
-import { Sliders, FolderGit2, Cpu, Briefcase, Award, Inbox } from "lucide-react";
-import { Profile, Project, Skill, Education, Experience, Certification, ContactMessage } from "../../types";
+import { Sliders, FolderGit2, Cpu, Briefcase, Award, Inbox, LayoutGrid } from "lucide-react";
+import { Profile, Project, Skill, Education, Experience, Certification, ContactMessage, CustomSection } from "../../types";
+import { AdminCustomSectionsTab } from "./AdminCustomSectionsTab";
 import { AdminProfileTab } from "./AdminProfileTab";
 import { AdminProjectsTab } from "./AdminProjectsTab";
 import { AdminSkillsTab } from "./AdminSkillsTab";
@@ -24,6 +25,8 @@ interface AdminDashboardProps {
   experiences: Experience[];
   certifications: Certification[];
   contacts: ContactMessage[];
+  customSections: CustomSection[];
+  lang: "id" | "en";
   openCmsModal: (type: "add" | "edit", tab: "projects" | "skills" | "timeline" | "certs", entity?: any) => void;
   handleDelete: (id: string, type: "project" | "skill" | "education" | "experience" | "cert" | "contact") => void;
   t: any;
@@ -45,6 +48,8 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
   experiences,
   certifications,
   contacts,
+  customSections,
+  lang,
   openCmsModal,
   handleDelete,
   t,
@@ -69,7 +74,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
 
       <div className="grid grid-cols-1 lg:grid-cols-4 gap-8">
         {/* Sidebar CMS tab navigation */}
-        <div className="flex flex-col gap-1.5 lg:border-r border-slate-200 dark:border-zinc-900 lg:pr-6 h-fit">
+        <div className="flex flex-col gap-1.5 lg:border-r border-slate-200 dark:border-zinc-900 lg:pr-6 h-fit lg:sticky lg:top-28 lg:self-start lg:max-h-[calc(100vh-8rem)] lg:overflow-y-auto">
           {/* Profile Settings */}
           <button
             onClick={() => {
@@ -143,6 +148,20 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
             <span>{t.adminCertTitle}</span>
           </button>
 
+          {/* Custom sections */}
+          <button
+            onClick={() => setAdminTab("sections")}
+            className={`w-full px-4 py-3 rounded-2xl text-left text-sm font-semibold flex items-center gap-3 transition-colors ${
+              adminTab === "sections"
+                ? "bg-blue-600 text-white"
+                : "hover:bg-slate-100 dark:hover:bg-zinc-900 text-slate-600 dark:text-zinc-400"
+            }`}
+            id="tabSectionsBtn"
+          >
+            <LayoutGrid size={16} />
+            <span>Custom Sections</span>
+          </button>
+
           {/* Messages / Inbox */}
           <button
             onClick={() => setAdminTab("inbox")}
@@ -212,6 +231,8 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
               t={t}
             />
           )}
+
+          {adminTab === "sections" && <AdminCustomSectionsTab sections={customSections} lang={lang} />}
 
           {adminTab === "inbox" && (
             <AdminInboxTab

@@ -1,5 +1,6 @@
 import React from "react";
 import { Plus, Edit3, Trash2 } from "lucide-react";
+import { MetaControls, isShown } from "./AdminMetaControls";
 import { Experience, Education } from "../../types";
 
 interface AdminTimelineTabProps {
@@ -50,12 +51,13 @@ export const AdminTimelineTab: React.FC<AdminTimelineTabProps> = ({
                 </tr>
               ) : (
                 experiences.map((exp) => (
-                  <tr key={exp.id} className="hover:bg-slate-50/50 dark:hover:bg-zinc-900/20">
+                  <tr key={exp.id} className={`hover:bg-slate-50/50 dark:hover:bg-zinc-900/20 ${isShown(exp) ? "" : "opacity-50"}`}>
                     <td className="px-6 py-3 font-semibold">{exp.company}</td>
                     <td className="px-6 py-3">{exp.role}</td>
                     <td className="px-6 py-3">{exp.startDate} - {exp.endDate || "Present"}</td>
                     <td className="px-6 py-3 text-center">
-                      <div className="flex items-center justify-center gap-2">
+                      <div className="flex items-center justify-center gap-1">
+                        <MetaControls collection="experiences" items={experiences} item={exp} />
                         <button
                           onClick={() => openCmsModal("edit", "timeline", exp)}
                           className="p-1.5 rounded-lg hover:bg-slate-100 dark:hover:bg-zinc-800 text-blue-600 dark:text-blue-400"
@@ -109,12 +111,13 @@ export const AdminTimelineTab: React.FC<AdminTimelineTabProps> = ({
                 </tr>
               ) : (
                 educations.map((edu) => (
-                  <tr key={edu.id} className="hover:bg-slate-50/50 dark:hover:bg-zinc-900/20">
+                  <tr key={edu.id} className={`hover:bg-slate-50/50 dark:hover:bg-zinc-900/20 ${isShown(edu) ? "" : "opacity-50"}`}>
                     <td className="px-6 py-3 font-semibold">{edu.institution}</td>
                     <td className="px-6 py-3">{edu.degree}</td>
                     <td className="px-6 py-3">{edu.startYear} - {edu.endYear}</td>
                     <td className="px-6 py-3 text-center">
-                      <div className="flex items-center justify-center gap-2">
+                      <div className="flex items-center justify-center gap-1">
+                        <MetaControls collection="educations" items={educations} item={edu} />
                         <button
                           onClick={() => openCmsModal("edit", "timeline", edu)}
                           className="p-1.5 rounded-lg hover:bg-slate-100 dark:hover:bg-zinc-800 text-blue-600 dark:text-blue-400"

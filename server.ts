@@ -3,6 +3,7 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
+import "dotenv/config";
 import express, { Request, Response, NextFunction } from "express";
 import path from "path";
 import fs from "fs";
@@ -11,6 +12,7 @@ import jwt from "jsonwebtoken";
 import bcrypt from "bcryptjs";
 import multer from "multer";
 import { createServer as createViteServer } from "vite";
+import { DB_NAME, initDatabase, loadDB, migrateFromJsonIfEmpty, saveDB } from "./db";
 
 // Define extend interface for Request to store user from JWT
 interface AuthenticatedRequest extends Request {
@@ -19,62 +21,36 @@ interface AuthenticatedRequest extends Request {
   };
 }
 
-const PORT = 3000;
-const JWT_SECRET = process.env.JWT_SECRET || "default_jwt_secret_amel_portfolio";
-
-// Local JSON Database Helper
-interface DBData {
-  users: Array<any>;
-  profileSettings: Record<string, any>;
-  skills: Array<any>;
-  experiences: Array<any>;
-  educations: Array<any>;
-  certifications: Array<any>;
-  projects: Array<any>;
-  contacts: Array<any>;
+const PORT = Number(process.env.PORT) || 3000;
+const JWT_SECRET = process.env.JWT_SECRET || "";
+if (JWT_SECRET.length < 32) {
+  console.error("JWT_SECRET is missing or too short (min 32 chars). Set it in .env before starting the server.");
+  process.exit(1);
 }
+const TOKEN_TTL = "12h";
+const DUMMY_HASH = bcrypt.hashSync("not-a-real-password", 10);
 
-const dbFilePath = path.join(process.cwd(), "data", "database.json");
+// Brute-force guard for the login form: max 5 failed attempts per IP+email per 15 minutes.
+const LOGIN_WINDOW_MS = 15 * 60 * 1000;
+const LOGIN_MAX_FAILS = 5;
+const loginFails = new Map<string, { count: number; first: number }>();
 
-function loadLocalDB(): DBData {
-  if (!fs.existsSync(path.dirname(dbFilePath))) {
-    fs.mkdirSync(path.dirname(dbFilePath), { recursive: true });
-  }
-  if (!fs.existsSync(dbFilePath)) {
-    const initialData: DBData = {
-      users: [],
-      profileSettings: {},
-      skills: [],
-      experiences: [],
-      educations: [],
-      certifications: [],
-      projects: [],
-      contacts: [],
-    };
-    fs.writeFileSync(dbFilePath, JSON.stringify(initialData, null, 2), "utf8");
-    return initialData;
-  }
-  try {
-    return JSON.parse(fs.readFileSync(dbFilePath, "utf8"));
-  } catch {
-    return {
-      users: [],
-      profileSettings: {},
-      skills: [],
-      experiences: [],
-      educations: [],
-      certifications: [],
-      projects: [],
-      contacts: [],
-    };
-  }
+function loginKey(req: Request, email: string) {
+  return `${req.ip}|${String(email).toLowerCase()}`;
 }
-
-function saveLocalDB(data: DBData) {
-  if (!fs.existsSync(path.dirname(dbFilePath))) {
-    fs.mkdirSync(path.dirname(dbFilePath), { recursive: true });
+function isLoginLocked(key: string) {
+  const entry = loginFails.get(key);
+  if (!entry) return false;
+  if (Date.now() - entry.first > LOGIN_WINDOW_MS) {
+    loginFails.delete(key);
+    return false;
   }
-  fs.writeFileSync(dbFilePath, JSON.stringify(data, null, 2), "utf8");
+  return entry.count >= LOGIN_MAX_FAILS;
+}
+function recordLoginFail(key: string) {
+  const entry = loginFails.get(key);
+  if (!entry || Date.now() - entry.first > LOGIN_WINDOW_MS) loginFails.set(key, { count: 1, first: Date.now() });
+  else entry.count++;
 }
 
 // Set up Multer for local file storage (uploads)
@@ -113,18 +89,18 @@ const authenticateJWT = (req: AuthenticatedRequest, res: Response, next: NextFun
     return;
   }
 
-  const token = authHeader.split(" ")[1];
-  if (!token) {
+  const [scheme, token] = authHeader.split(" ");
+  if (scheme !== "Bearer" || !token) {
     res.status(401).json({ error: "Bearer token required" });
     return;
   }
 
   try {
-    const decoded = jwt.verify(token, JWT_SECRET) as { email: string };
-    req.user = decoded;
+    const decoded = jwt.verify(token, JWT_SECRET, { algorithms: ["HS256"] }) as { email: string };
+    req.user = { email: decoded.email };
     next();
   } catch (err) {
-    res.status(403).json({ error: "Invalid or expired token" });
+    res.status(401).json({ error: "Invalid or expired token" });
   }
 };
 
@@ -139,7 +115,9 @@ async function startServer() {
   // Static directory for uploaded files
   app.use("/uploads", express.static(uploadDir));
 
-  // Seed Default Data if empty
+  // MySQL: create tables, import the old JSON file once, then seed defaults
+  await initDatabase();
+  await migrateFromJsonIfEmpty();
   await seedDatabaseIfEmpty();
 
   // ---------------- PUBLIC API ENDPOINTS ----------------
@@ -147,7 +125,7 @@ async function startServer() {
   // GET Profile Settings
   app.get("/api/profile", async (req: Request, res: Response) => {
     try {
-      const data = loadLocalDB();
+      const data = await loadDB();
       const profile = data.profileSettings["main"];
       if (profile) {
         res.json(profile);
@@ -189,7 +167,7 @@ async function startServer() {
   // GET Educations
   app.get("/api/educations", async (req: Request, res: Response) => {
     try {
-      const data = loadLocalDB();
+      const data = await loadDB();
       res.json(data.educations || []);
     } catch (err: any) {
       res.status(500).json({ error: err.message });
@@ -199,7 +177,7 @@ async function startServer() {
   // GET Experiences
   app.get("/api/experiences", async (req: Request, res: Response) => {
     try {
-      const data = loadLocalDB();
+      const data = await loadDB();
       res.json(data.experiences || []);
     } catch (err: any) {
       res.status(500).json({ error: err.message });
@@ -209,7 +187,7 @@ async function startServer() {
   // GET Skills
   app.get("/api/skills", async (req: Request, res: Response) => {
     try {
-      const data = loadLocalDB();
+      const data = await loadDB();
       res.json(data.skills || []);
     } catch (err: any) {
       res.status(500).json({ error: err.message });
@@ -219,7 +197,7 @@ async function startServer() {
   // GET Certifications
   app.get("/api/certifications", async (req: Request, res: Response) => {
     try {
-      const data = loadLocalDB();
+      const data = await loadDB();
       res.json(data.certifications || []);
     } catch (err: any) {
       res.status(500).json({ error: err.message });
@@ -229,7 +207,7 @@ async function startServer() {
   // GET Projects
   app.get("/api/projects", async (req: Request, res: Response) => {
     try {
-      const data = loadLocalDB();
+      const data = await loadDB();
       res.json(data.projects || []);
     } catch (err: any) {
       res.status(500).json({ error: err.message });
@@ -245,7 +223,7 @@ async function startServer() {
         return;
       }
 
-      const data = loadLocalDB();
+      const data = await loadDB();
       const newContact = {
         id: Date.now() + "-" + Math.round(Math.random() * 1e9),
         name,
@@ -254,7 +232,7 @@ async function startServer() {
         createdAt: new Date().toISOString(),
       };
       data.contacts.push(newContact);
-      saveLocalDB(data);
+      await saveDB(data);
       res.status(201).json({ success: true, message: "Message submitted successfully" });
     } catch (err: any) {
       res.status(500).json({ error: err.message });
@@ -272,19 +250,40 @@ async function startServer() {
         return;
       }
 
-      const data = loadLocalDB();
-      const user = data.users.find((u: any) => u.email === email);
-      if (!user) {
+      const key = loginKey(req, email);
+      if (isLoginLocked(key)) {
+        res.status(429).json({ error: "Terlalu banyak percobaan login. Coba lagi dalam 15 menit." });
+        return;
+      }
+
+      const data = await loadDB();
+      const user = data.users.find((u: any) => u.email.toLowerCase() === String(email).toLowerCase());
+      // Compare against a dummy hash when the user doesn't exist so timing doesn't leak valid emails.
+      const hash = user?.password || DUMMY_HASH;
+      const isPasswordValid = await bcrypt.compare(String(password), hash);
+      if (!user || !isPasswordValid) {
+        recordLoginFail(key);
         res.status(401).json({ error: "Invalid credentials" });
         return;
       }
-      const isPasswordValid = await bcrypt.compare(password, user.password);
-      if (!isPasswordValid) {
-        res.status(401).json({ error: "Invalid credentials" });
-        return;
-      }
-      const token = jwt.sign({ email: user.email }, JWT_SECRET, { expiresIn: "7d" });
+      loginFails.delete(key);
+      const token = jwt.sign({ email: user.email }, JWT_SECRET, { expiresIn: TOKEN_TTL, algorithm: "HS256" });
       res.json({ token, user: { email: user.email } });
+    } catch (err: any) {
+      res.status(500).json({ error: err.message });
+    }
+  });
+
+  // GET current admin (used by the frontend to check a stored token is still valid)
+  app.get("/api/auth/me", authenticateJWT, async (req: AuthenticatedRequest, res: Response) => {
+    try {
+      const data = await loadDB();
+      const user = data.users.find((u: any) => u.email === req.user?.email);
+      if (!user) {
+        res.status(401).json({ error: "User no longer exists" });
+        return;
+      }
+      res.json({ user: { email: user.email } });
     } catch (err: any) {
       res.status(500).json({ error: err.message });
     }
@@ -295,7 +294,7 @@ async function startServer() {
   // POST Profile Settings
   app.post("/api/profile", authenticateJWT, async (req: AuthenticatedRequest, res: Response) => {
     try {
-      const data = loadLocalDB();
+      const data = await loadDB();
       const existing = data.profileSettings["main"] || {};
       data.profileSettings["main"] = {
         ...existing,
@@ -303,7 +302,7 @@ async function startServer() {
         cvUrl: req.body.cvUrl || "",
         aboutPhotos: Array.isArray(req.body.aboutPhotos) ? req.body.aboutPhotos : existing.aboutPhotos || [],
       };
-      saveLocalDB(data);
+      await saveDB(data);
       res.json({ success: true, message: "Profile settings updated successfully" });
     } catch (err: any) {
       res.status(500).json({ error: err.message });
@@ -351,7 +350,7 @@ async function startServer() {
           return;
         }
 
-        const data = loadLocalDB();
+        const data = await loadDB();
         const newProject = {
           id: Date.now() + "-" + Math.round(Math.random() * 1e9),
           title,
@@ -362,7 +361,7 @@ async function startServer() {
           skills: parsedSkills,
         };
         data.projects.push(newProject);
-        saveLocalDB(data);
+        await saveDB(data);
         res.status(201).json(newProject);
       } catch (err: any) {
         res.status(500).json({ error: err.message });
@@ -405,7 +404,7 @@ async function startServer() {
           imageUrl = `/uploads/${req.file.filename}`;
         }
 
-        const data = loadLocalDB();
+        const data = await loadDB();
         const idx = data.projects.findIndex((p: any) => p.id === id);
         if (idx === -1) {
           res.status(404).json({ error: "Project not found" });
@@ -423,7 +422,7 @@ async function startServer() {
           updated.imageUrl = imageUrl;
         }
         data.projects[idx] = updated;
-        saveLocalDB(data);
+        await saveDB(data);
         res.json(updated);
       } catch (err: any) {
         res.status(500).json({ error: err.message });
@@ -435,9 +434,9 @@ async function startServer() {
   app.delete("/api/projects/:id", authenticateJWT, async (req: AuthenticatedRequest, res: Response) => {
     try {
       const { id } = req.params;
-      const data = loadLocalDB();
-      data.projects = data.projects.filter((p: any) => p.id === id);
-      saveLocalDB(data);
+      const data = await loadDB();
+      data.projects = data.projects.filter((p: any) => p.id !== id);
+      await saveDB(data);
       res.json({ success: true, message: "Project deleted successfully" });
     } catch (err: any) {
       res.status(500).json({ error: err.message });
@@ -456,7 +455,7 @@ async function startServer() {
         res.status(400).json({ error: "Name and category are required" });
         return;
       }
-      const data = loadLocalDB();
+      const data = await loadDB();
       const newSkill = {
         id: Date.now() + "-" + Math.round(Math.random() * 1e9),
         name,
@@ -464,7 +463,7 @@ async function startServer() {
         iconUrl: iconUrl || null,
       };
       data.skills.push(newSkill);
-      saveLocalDB(data);
+      await saveDB(data);
       res.status(201).json(newSkill);
     } catch (err: any) {
       res.status(500).json({ error: err.message });
@@ -479,14 +478,14 @@ async function startServer() {
       if (req.file) {
         iconUrl = `/uploads/${req.file.filename}`;
       }
-      const data = loadLocalDB();
+      const data = await loadDB();
       const idx = data.skills.findIndex((s: any) => s.id === id);
       if (idx === -1) {
         res.status(404).json({ error: "Skill not found" });
         return;
       }
       data.skills[idx] = { ...data.skills[idx], id, name, category, iconUrl: iconUrl || null };
-      saveLocalDB(data);
+      await saveDB(data);
       res.json(data.skills[idx]);
     } catch (err: any) {
       res.status(500).json({ error: err.message });
@@ -496,9 +495,9 @@ async function startServer() {
   app.delete("/api/skills/:id", authenticateJWT, async (req: AuthenticatedRequest, res: Response) => {
     try {
       const { id } = req.params;
-      const data = loadLocalDB();
-      data.skills = data.skills.filter((s: any) => s.id === id);
-      saveLocalDB(data);
+      const data = await loadDB();
+      data.skills = data.skills.filter((s: any) => s.id !== id);
+      await saveDB(data);
       res.json({ success: true, message: "Skill deleted successfully" });
     } catch (err: any) {
       res.status(500).json({ error: err.message });
@@ -513,7 +512,7 @@ async function startServer() {
         res.status(400).json({ error: "Institution, degree, and startYear are required" });
         return;
       }
-      const data = loadLocalDB();
+      const data = await loadDB();
       const newEdu = {
         id: Date.now() + "-" + Math.round(Math.random() * 1e9),
         institution,
@@ -522,7 +521,7 @@ async function startServer() {
         endYear: endYear ? Number(endYear) : null,
       };
       data.educations.push(newEdu);
-      saveLocalDB(data);
+      await saveDB(data);
       res.status(201).json(newEdu);
     } catch (err: any) {
       res.status(500).json({ error: err.message });
@@ -533,20 +532,21 @@ async function startServer() {
     try {
       const { id } = req.params;
       const { institution, degree, startYear, endYear } = req.body;
-      const data = loadLocalDB();
+      const data = await loadDB();
       const idx = data.educations.findIndex((e: any) => e.id === id);
       if (idx === -1) {
         res.status(404).json({ error: "Education not found" });
         return;
       }
       data.educations[idx] = {
+        ...data.educations[idx],
         id,
         institution,
         degree,
         startYear: Number(startYear),
         endYear: endYear ? Number(endYear) : null,
       };
-      saveLocalDB(data);
+      await saveDB(data);
       res.json(data.educations[idx]);
     } catch (err: any) {
       res.status(500).json({ error: err.message });
@@ -556,9 +556,9 @@ async function startServer() {
   app.delete("/api/educations/:id", authenticateJWT, async (req: AuthenticatedRequest, res: Response) => {
     try {
       const { id } = req.params;
-      const data = loadLocalDB();
-      data.educations = data.educations.filter((e: any) => e.id === id);
-      saveLocalDB(data);
+      const data = await loadDB();
+      data.educations = data.educations.filter((e: any) => e.id !== id);
+      await saveDB(data);
       res.json({ success: true, message: "Education deleted successfully" });
     } catch (err: any) {
       res.status(500).json({ error: err.message });
@@ -568,12 +568,12 @@ async function startServer() {
   // CRUD Experiences
   app.post("/api/experiences", authenticateJWT, async (req: AuthenticatedRequest, res: Response) => {
     try {
-      const { company, role, description, startDate, endDate } = req.body;
+      const { company, role, description, startDate, endDate, imageUrl } = req.body;
       if (!company || !role || !description || !startDate) {
         res.status(400).json({ error: "Company, role, description, and startDate are required" });
         return;
       }
-      const data = loadLocalDB();
+      const data = await loadDB();
       const newExp = {
         id: Date.now() + "-" + Math.round(Math.random() * 1e9),
         company,
@@ -581,9 +581,10 @@ async function startServer() {
         description,
         startDate,
         endDate: endDate || null,
+        imageUrl: imageUrl || "",
       };
       data.experiences.push(newExp);
-      saveLocalDB(data);
+      await saveDB(data);
       res.status(201).json(newExp);
     } catch (err: any) {
       res.status(500).json({ error: err.message });
@@ -593,22 +594,24 @@ async function startServer() {
   app.put("/api/experiences/:id", authenticateJWT, async (req: AuthenticatedRequest, res: Response) => {
     try {
       const { id } = req.params;
-      const { company, role, description, startDate, endDate } = req.body;
-      const data = loadLocalDB();
+      const { company, role, description, startDate, endDate, imageUrl } = req.body;
+      const data = await loadDB();
       const idx = data.experiences.findIndex((e: any) => e.id === id);
       if (idx === -1) {
         res.status(404).json({ error: "Experience not found" });
         return;
       }
       data.experiences[idx] = {
+        ...data.experiences[idx],
         id,
         company,
         role,
         description,
         startDate,
         endDate: endDate || null,
+        imageUrl: imageUrl || "",
       };
-      saveLocalDB(data);
+      await saveDB(data);
       res.json(data.experiences[idx]);
     } catch (err: any) {
       res.status(500).json({ error: err.message });
@@ -618,9 +621,9 @@ async function startServer() {
   app.delete("/api/experiences/:id", authenticateJWT, async (req: AuthenticatedRequest, res: Response) => {
     try {
       const { id } = req.params;
-      const data = loadLocalDB();
-      data.experiences = data.experiences.filter((e: any) => e.id === id);
-      saveLocalDB(data);
+      const data = await loadDB();
+      data.experiences = data.experiences.filter((e: any) => e.id !== id);
+      await saveDB(data);
       res.json({ success: true, message: "Experience deleted successfully" });
     } catch (err: any) {
       res.status(500).json({ error: err.message });
@@ -630,20 +633,22 @@ async function startServer() {
   // CRUD Certifications
   app.post("/api/certifications", authenticateJWT, async (req: AuthenticatedRequest, res: Response) => {
     try {
-      const { title, issuer, credentialUrl } = req.body;
+      const { title, issuer, credentialUrl, imageUrl, issuedAt } = req.body;
       if (!title || !issuer) {
         res.status(400).json({ error: "Title and issuer are required" });
         return;
       }
-      const data = loadLocalDB();
+      const data = await loadDB();
       const newCert = {
         id: Date.now() + "-" + Math.round(Math.random() * 1e9),
         title,
         issuer,
         credentialUrl: credentialUrl || "",
+        imageUrl: imageUrl || "",
+        issuedAt: issuedAt || "",
       };
       data.certifications.push(newCert);
-      saveLocalDB(data);
+      await saveDB(data);
       res.status(201).json(newCert);
     } catch (err: any) {
       res.status(500).json({ error: err.message });
@@ -653,15 +658,15 @@ async function startServer() {
   app.put("/api/certifications/:id", authenticateJWT, async (req: AuthenticatedRequest, res: Response) => {
     try {
       const { id } = req.params;
-      const { title, issuer, credentialUrl } = req.body;
-      const data = loadLocalDB();
+      const { title, issuer, credentialUrl, imageUrl, issuedAt } = req.body;
+      const data = await loadDB();
       const idx = data.certifications.findIndex((c: any) => c.id === id);
       if (idx === -1) {
         res.status(404).json({ error: "Certification not found" });
         return;
       }
-      data.certifications[idx] = { id, title, issuer, credentialUrl: credentialUrl || "" };
-      saveLocalDB(data);
+      data.certifications[idx] = { ...data.certifications[idx], id, title, issuer, credentialUrl: credentialUrl || "", imageUrl: imageUrl || "", issuedAt: issuedAt || "" };
+      await saveDB(data);
       res.json(data.certifications[idx]);
     } catch (err: any) {
       res.status(500).json({ error: err.message });
@@ -671,9 +676,9 @@ async function startServer() {
   app.delete("/api/certifications/:id", authenticateJWT, async (req: AuthenticatedRequest, res: Response) => {
     try {
       const { id } = req.params;
-      const data = loadLocalDB();
-      data.certifications = data.certifications.filter((c: any) => c.id === id);
-      saveLocalDB(data);
+      const data = await loadDB();
+      data.certifications = data.certifications.filter((c: any) => c.id !== id);
+      await saveDB(data);
       res.json({ success: true, message: "Certification deleted successfully" });
     } catch (err: any) {
       res.status(500).json({ error: err.message });
@@ -683,7 +688,7 @@ async function startServer() {
   // GET Messages (Inbox)
   app.get("/api/contacts", authenticateJWT, async (req: AuthenticatedRequest, res: Response) => {
     try {
-      const data = loadLocalDB();
+      const data = await loadDB();
       res.json(data.contacts || []);
     } catch (err: any) {
       res.status(500).json({ error: err.message });
@@ -694,13 +699,187 @@ async function startServer() {
   app.delete("/api/contacts/:id", authenticateJWT, async (req: AuthenticatedRequest, res: Response) => {
     try {
       const { id } = req.params;
-      const data = loadLocalDB();
-      data.contacts = data.contacts.filter((c: any) => c.id === id);
-      saveLocalDB(data);
+      const data = await loadDB();
+      data.contacts = data.contacts.filter((c: any) => c.id !== id);
+      await saveDB(data);
       res.json({ success: true, message: "Message deleted successfully" });
     } catch (err: any) {
       res.status(500).json({ error: err.message });
     }
+  });
+
+  // ---------------- CUSTOM SECTIONS (dynamic CMS sections) ----------------
+
+  const slugify = (v: string) =>
+    String(v || "")
+      .toLowerCase()
+      .trim()
+      .replace(/[^a-z0-9\s-]/g, "")
+      .replace(/\s+/g, "-")
+      .replace(/-+/g, "-");
+
+  const ml = (v: any) => ({ id: v?.id || "", en: v?.en || "" });
+
+  const pickSectionFields = (body: any) => {
+    const out: any = {};
+    for (const key of ["navLabel", "title", "subtitle"]) {
+      if (body[key] !== undefined) out[key] = ml(body[key]);
+    }
+    if (body.icon !== undefined) out.icon = body.icon || "";
+    if (body.mode !== undefined) out.mode = body.mode === "text" ? "text" : "items";
+    if (body.text !== undefined) {
+      out.text = {
+        body: ml(body.text?.body),
+        imageUrl: body.text?.imageUrl || "",
+        linkUrl: body.text?.linkUrl || "",
+        linkLabel: ml(body.text?.linkLabel),
+      };
+    }
+    if (Array.isArray(body.items)) {
+      out.items = body.items.map((it: any) => ({
+        id: it.id || Date.now() + "-" + Math.round(Math.random() * 1e9),
+        title: ml(it.title),
+        subtitle: ml(it.subtitle),
+        description: ml(it.description),
+        icon: it.icon || "",
+        imageUrl: it.imageUrl || "",
+        linkUrl: it.linkUrl || "",
+      }));
+    }
+    return out;
+  };
+
+  app.get("/api/custom-sections", async (req: Request, res: Response) => {
+    try {
+      const data = await loadDB();
+      res.json(data.customSections || []);
+    } catch (err: any) {
+      res.status(500).json({ error: err.message });
+    }
+  });
+
+  app.post("/api/custom-sections", authenticateJWT, async (req: AuthenticatedRequest, res: Response) => {
+    try {
+      const fields = pickSectionFields(req.body);
+      if (!fields.title?.id && !fields.title?.en) {
+        res.status(400).json({ error: "Title is required" });
+        return;
+      }
+      const data = await loadDB();
+      let slug = slugify(req.body.slug || fields.title.en || fields.title.id) || "section";
+      const builtIn = ["home", "about", "education", "resume", "projects", "skills", "certifications", "contact"];
+      while (builtIn.includes(slug) || data.customSections.some((c: any) => c.slug === slug)) slug += "-1";
+      const maxOrder = data.customSections.reduce((m: number, c: any) => Math.max(m, c.order ?? 0), -1);
+      const section = {
+        id: Date.now() + "-" + Math.round(Math.random() * 1e9),
+        slug,
+        navLabel: { id: "", en: "" },
+        subtitle: { id: "", en: "" },
+        icon: "",
+        mode: "items",
+        items: [],
+        text: { body: { id: "", en: "" }, imageUrl: "", linkUrl: "", linkLabel: { id: "", en: "" } },
+        ...fields,
+        isVisible: req.body.isVisible !== false,
+        order: maxOrder + 1,
+      };
+      data.customSections.push(section);
+      await saveDB(data);
+      res.status(201).json(section);
+    } catch (err: any) {
+      res.status(500).json({ error: err.message });
+    }
+  });
+
+  app.put("/api/custom-sections/:id", authenticateJWT, async (req: AuthenticatedRequest, res: Response) => {
+    try {
+      const { id } = req.params;
+      const data = await loadDB();
+      const idx = data.customSections.findIndex((c: any) => c.id === id);
+      if (idx === -1) {
+        res.status(404).json({ error: "Section not found" });
+        return;
+      }
+      const updated = { ...data.customSections[idx], ...pickSectionFields(req.body) };
+      if (req.body.slug) {
+        const slug = slugify(req.body.slug);
+        if (slug && !data.customSections.some((c: any) => c.slug === slug && c.id !== id)) updated.slug = slug;
+      }
+      data.customSections[idx] = updated;
+      await saveDB(data);
+      res.json(updated);
+    } catch (err: any) {
+      res.status(500).json({ error: err.message });
+    }
+  });
+
+  app.delete("/api/custom-sections/:id", authenticateJWT, async (req: AuthenticatedRequest, res: Response) => {
+    try {
+      const { id } = req.params;
+      const data = await loadDB();
+      data.customSections = data.customSections.filter((c: any) => c.id !== id);
+      await saveDB(data);
+      res.json({ success: true });
+    } catch (err: any) {
+      res.status(500).json({ error: err.message });
+    }
+  });
+
+  // ---------------- VISIBILITY & ORDER (shared by all collections) ----------------
+
+  const META_COLLECTIONS = ["projects", "skills", "experiences", "educations", "certifications", "customSections"];
+
+  // PUT new order for a collection: { ids: string[] }
+  app.put("/api/meta/:collection/order", authenticateJWT, async (req: AuthenticatedRequest, res: Response) => {
+    try {
+      const { collection } = req.params;
+      const ids: string[] = Array.isArray(req.body.ids) ? req.body.ids : [];
+      if (!META_COLLECTIONS.includes(collection)) {
+        res.status(400).json({ error: "Unknown collection" });
+        return;
+      }
+      const data: any = await loadDB();
+      for (const item of data[collection] || []) {
+        const pos = ids.indexOf(item.id);
+        item.order = pos === -1 ? ids.length + (item.order ?? 0) : pos;
+      }
+      await saveDB(data);
+      res.json({ success: true });
+    } catch (err: any) {
+      res.status(500).json({ error: err.message });
+    }
+  });
+
+  // PATCH visibility of one item: { isVisible: boolean }
+  app.patch("/api/meta/:collection/:id", authenticateJWT, async (req: AuthenticatedRequest, res: Response) => {
+    try {
+      const { collection, id } = req.params;
+      if (!META_COLLECTIONS.includes(collection)) {
+        res.status(400).json({ error: "Unknown collection" });
+        return;
+      }
+      const data: any = await loadDB();
+      const item = (data[collection] || []).find((x: any) => x.id === id);
+      if (!item) {
+        res.status(404).json({ error: "Item not found" });
+        return;
+      }
+      if (typeof req.body.isVisible === "boolean") item.isVisible = req.body.isVisible;
+      await saveDB(data);
+      res.json(item);
+    } catch (err: any) {
+      res.status(500).json({ error: err.message });
+    }
+  });
+
+  // ---------------- GENERIC IMAGE UPLOAD ----------------
+
+  app.post("/api/upload", authenticateJWT, upload.single("image"), async (req: AuthenticatedRequest, res: Response) => {
+    if (!req.file) {
+      res.status(400).json({ error: "No image uploaded" });
+      return;
+    }
+    res.status(201).json({ imageUrl: `/uploads/${req.file.filename}` });
   });
 
   // ---------------- VITE MIDDLEWARE SETUP ----------------
@@ -723,9 +902,9 @@ async function startServer() {
     console.log("\n=================================================================");
     console.log(" ✅  PORTFOLIO WEB & ADMIN CMS SERVER BERHASIL DIJALANKAN! ✅ ");
     console.log("=================================================================");
-    console.log(" ➜  Buka Web App di Browser : http://localhost:3000");
-    console.log(" ➜  Buka Panel Admin CMS  : http://localhost:3000/admin");
-    console.log(" ➜  Database Penyimpanan    : data/database.json");
+    console.log(` ➜  Buka Web App di Browser : http://localhost:${PORT}`);
+    console.log(` ➜  Buka Panel Admin CMS  : http://localhost:${PORT}/xadmin`);
+    console.log(` ➜  Database Penyimpanan    : MySQL (${DB_NAME})`);
     console.log("-----------------------------------------------------------------");
     console.log(" [INFO] PENTING: Terminal memang AKAN DIAM DI SINI (menunggu");
     console.log("        koneksi browser). ITU NORMAL & ARTINYA SERVER BERHASIL!");
@@ -737,19 +916,21 @@ async function startServer() {
 // Helper function to seed data if collections/files are empty
 async function seedDatabaseIfEmpty() {
   try {
-    const data = loadLocalDB();
+    const data = await loadDB();
     let modified = false;
 
     // 1. Seed default user if empty
+    // The first admin comes from ADMIN_EMAIL / ADMIN_PASSWORD in .env (never hardcoded).
     if (data.users.length === 0) {
-      const hashedPassword = await bcrypt.hash("amelia123", 10);
-      data.users.push({
-        id: "admin_1",
-        email: "ameliawaruwu50@gmail.com",
-        password: hashedPassword,
-      });
-      console.log("Seeded default admin user: ameliawaruwu50@gmail.com / amelia123");
-      modified = true;
+      const email = process.env.ADMIN_EMAIL;
+      const password = process.env.ADMIN_PASSWORD;
+      if (email && password && password.length >= 8) {
+        data.users.push({ id: "admin_1", email, password: await bcrypt.hash(password, 12) });
+        console.log(`Created admin account for ${email}.`);
+        modified = true;
+      } else {
+        console.warn("No admin account yet: set ADMIN_EMAIL and ADMIN_PASSWORD (min 8 chars) in .env and restart.");
+      }
     }
 
     // 2. Seed default profile settings if empty
@@ -781,7 +962,7 @@ async function seedDatabaseIfEmpty() {
         { name: "TypeScript", category: "Frontend", iconUrl: null },
         { name: "Node.js", category: "Backend", iconUrl: null },
         { name: "Express.js", category: "Backend", iconUrl: null },
-        { name: "Local JSON DB", category: "Backend", iconUrl: null },
+        { name: "MySQL", category: "Backend", iconUrl: null },
         { name: "Git & GitHub", category: "Tools", iconUrl: null },
         { name: "VS Code", category: "Tools", iconUrl: null },
       ];
@@ -866,7 +1047,7 @@ async function seedDatabaseIfEmpty() {
           id: "Platform belanja online mewah yang mendukung katalog dinamis, keranjang belanja interaktif, pembayaran multipihak, dan pelacakan pesanan real-time.",
           en: "A premium online shopping platform featuring a dynamic product catalog, interactive cart management, payment integration, and real-time order tracking.",
         },
-        skills: ["React.js", "Tailwind CSS", "Node.js", "Local JSON DB"],
+        skills: ["React.js", "Tailwind CSS", "Node.js", "MySQL"],
       });
 
       data.projects.push({
@@ -879,14 +1060,14 @@ async function seedDatabaseIfEmpty() {
           id: "Aplikasi portal administrasi rumah sakit untuk pencatatan pasien, penjadwalan janji dokter, manajemen resep, dan laporan statistik internal.",
           en: "A hospital administration portal for patient onboarding, scheduling doctor appointments, digital prescription logs, and reporting analytics dashboards.",
         },
-        skills: ["React.js", "TypeScript", "Express.js", "Local JSON DB"],
+        skills: ["React.js", "TypeScript", "Express.js", "MySQL"],
       });
       console.log("Seeded default projects.");
       modified = true;
     }
 
     if (modified) {
-      saveLocalDB(data);
+      await saveDB(data);
     }
   } catch (err) {
     console.error("Error during database seeding:", err);

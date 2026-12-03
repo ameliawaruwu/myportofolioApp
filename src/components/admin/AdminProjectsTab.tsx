@@ -1,5 +1,6 @@
 import React from "react";
 import { Plus, Edit3, Trash2 } from "lucide-react";
+import { MetaControls, isShown } from "./AdminMetaControls";
 import { Project } from "../../types";
 
 interface AdminProjectsTabProps {
@@ -46,7 +47,7 @@ export const AdminProjectsTab: React.FC<AdminProjectsTabProps> = ({
               </tr>
             ) : (
               projects.map((proj) => (
-                <tr key={proj.id} className="hover:bg-slate-50/50 dark:hover:bg-zinc-900/20">
+                <tr key={proj.id} className={`hover:bg-slate-50/50 dark:hover:bg-zinc-900/20 ${isShown(proj) ? "" : "opacity-50"}`}>
                   <td className="px-6 py-3">
                     <img
                       src={proj.imageUrl}
@@ -65,7 +66,8 @@ export const AdminProjectsTab: React.FC<AdminProjectsTabProps> = ({
                     </div>
                   </td>
                   <td className="px-6 py-3 text-center">
-                    <div className="flex items-center justify-center gap-2">
+                    <div className="flex items-center justify-center gap-1">
+                      <MetaControls collection="projects" items={projects} item={proj} />
                       <button
                         onClick={() => openCmsModal("edit", "projects", proj)}
                         className="p-1.5 rounded-lg hover:bg-slate-100 dark:hover:bg-zinc-800 text-blue-600 dark:text-blue-400"

@@ -1,5 +1,6 @@
 import React from "react";
 import { Plus, Edit3, Trash2 } from "lucide-react";
+import { MetaControls, isShown } from "./AdminMetaControls";
 import { Skill } from "../../types";
 import { getSkillIconUrl } from "../AboutPhotoCarousel";
 
@@ -48,7 +49,7 @@ export const AdminSkillsTab: React.FC<AdminSkillsTabProps> = ({
               skills.map((sk) => {
                 const icon = getSkillIconUrl(sk);
                 return (
-                  <tr key={sk.id} className="hover:bg-slate-50/50 dark:hover:bg-zinc-900/20">
+                  <tr key={sk.id} className={`hover:bg-slate-50/50 dark:hover:bg-zinc-900/20 ${isShown(sk) ? "" : "opacity-50"}`}>
                     <td className="px-6 py-3 font-semibold flex items-center gap-2.5">
                       {icon && (
                         <img
@@ -68,7 +69,8 @@ export const AdminSkillsTab: React.FC<AdminSkillsTabProps> = ({
                       </span>
                     </td>
                     <td className="px-6 py-3 text-center">
-                      <div className="flex items-center justify-center gap-2">
+                      <div className="flex items-center justify-center gap-1">
+                        <MetaControls collection="skills" items={skills} item={sk} />
                         <button
                           onClick={() => openCmsModal("edit", "skills", sk)}
                           className="p-1.5 rounded-lg hover:bg-slate-100 dark:hover:bg-zinc-800 text-blue-600 dark:text-blue-400"

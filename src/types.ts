@@ -8,14 +8,20 @@ export interface MultilingualText {
   en: string;
 }
 
-export interface Skill {
+/** Shared CMS meta: hidden items stay in the CMS but not on the public page. */
+export interface CmsMeta {
+  isVisible?: boolean;
+  order?: number;
+}
+
+export interface Skill extends CmsMeta {
   id: string;
   name: string;
   category: string; // 'Frontend' | 'Backend' | 'Tools' | 'Others'
   iconUrl?: string | null; // Optional Google Drive URL or custom logo link
 }
 
-export interface Education {
+export interface Education extends CmsMeta {
   id: string;
   institution: string;
   degree: string;
@@ -24,16 +30,17 @@ export interface Education {
   gpa?: string;
 }
 
-export interface Experience {
+export interface Experience extends CmsMeta {
   id: string;
   company: string;
   role: string;
   description: MultilingualText;
   startDate: string; // YYYY-MM-DD
   endDate: string | null;
+  imageUrl?: string; // Optional company logo
 }
 
-export interface Project {
+export interface Project extends CmsMeta {
   id: string;
   title: string;
   description: MultilingualText;
@@ -43,11 +50,40 @@ export interface Project {
   skills: string[]; // List of Skill names or IDs
 }
 
-export interface Certification {
+export interface Certification extends CmsMeta {
   id: string;
   title: string;
   issuer: string;
   credentialUrl: string | null;
+  imageUrl?: string; // Optional certificate image
+  issuedAt?: string; // YYYY-MM
+}
+
+export interface CustomSectionItem {
+  id: string;
+  title: MultilingualText;
+  subtitle: MultilingualText;
+  description: MultilingualText;
+  icon: string; // lucide icon name or image URL
+  imageUrl: string;
+  linkUrl: string;
+}
+
+export interface CustomSection extends CmsMeta {
+  id: string;
+  slug: string;
+  navLabel: MultilingualText;
+  title: MultilingualText;
+  subtitle: MultilingualText;
+  icon: string;
+  mode: "items" | "text";
+  items: CustomSectionItem[];
+  text: {
+    body: MultilingualText;
+    imageUrl: string;
+    linkUrl: string;
+    linkLabel: MultilingualText;
+  };
 }
 
 export interface Contact {
