@@ -8,6 +8,7 @@ import {
   ArrowRight,
   ArrowUpRight,
   Award,
+  BadgeCheck,
   Briefcase,
   Calendar,
   Github,
@@ -349,7 +350,10 @@ export function HomeSection({
                   <Award className="w-5 h-5" /> {L(lang, "Sertifikasi", "Certifications")}
                 </CardHeading>
                 <ul className="space-y-2.5">
-                  {certifications.slice(0, 3).map((c) => (
+                  {[...certifications]
+                    .sort((a, b) => Number(!!b.featured) - Number(!!a.featured))
+                    .slice(0, 3)
+                    .map((c) => (
                     <li key={c.id} className="leading-tight">
                       <p className="text-sm font-bold text-slate-800 dark:text-white">
                         {c.issuedAt && <span className="text-amber-700 dark:text-amber-200">{c.issuedAt.slice(0, 4)} · </span>}
@@ -942,12 +946,25 @@ export function CertificationsSection({ certifications, lang }: { certifications
                     <h3 className="text-lg font-bold text-slate-800 dark:text-white mb-2 line-clamp-2 group-hover:text-blue-600 dark:group-hover:text-blue-300 transition-colors">
                       {c.title}
                     </h3>
-                    <p className="text-sm font-medium text-slate-500 dark:text-slate-400 line-clamp-2 mb-4">{c.issuer}</p>
-                    {c.issuedAt && (
-                      <div className="mt-auto">
-                        <span className="text-xs font-bold px-3 py-1 rounded-full bg-blue-50 dark:bg-blue-500/10 text-blue-700 dark:text-blue-200 border border-blue-100 dark:border-blue-500/20">
-                          {fmtMonth(c.issuedAt, lang)}
-                        </span>
+                    <p className="text-sm font-medium text-slate-500 dark:text-slate-400 line-clamp-2 mb-1">{c.issuer}</p>
+                    {c.credentialId && (
+                      <p className="text-[11px] font-mono text-slate-400 dark:text-slate-500 mb-3 truncate" title={c.credentialId}>
+                        ID: {c.credentialId}
+                      </p>
+                    )}
+                    {(c.issuedAt || c.credentialUrl) && (
+                      <div className="mt-auto pt-3 flex flex-wrap items-center gap-2">
+                        {c.issuedAt && (
+                          <span className="text-xs font-bold px-3 py-1 rounded-full bg-blue-50 dark:bg-blue-500/10 text-blue-700 dark:text-blue-200 border border-blue-100 dark:border-blue-500/20">
+                            {fmtMonth(c.issuedAt, lang)}
+                          </span>
+                        )}
+                        {c.credentialUrl && (
+                          <span className="inline-flex items-center gap-1 text-xs font-bold px-3 py-1 rounded-full bg-emerald-50 dark:bg-emerald-500/10 text-emerald-700 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-500/20">
+                            <BadgeCheck className="w-3.5 h-3.5" />
+                            {L(lang, "Terverifikasi", "Verified")}
+                          </span>
+                        )}
                       </div>
                     )}
                   </div>

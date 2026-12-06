@@ -616,7 +616,7 @@ export default function App() {
     endDate: "",
     imageUrl: "",
   });
-  const [certForm, setCertForm] = useState({ title: "", issuer: "", credentialUrl: "", imageUrl: "", issuedAt: "" });
+  const [certForm, setCertForm] = useState({ title: "", issuer: "", credentialUrl: "", credentialId: "", featured: false, imageUrl: "", issuedAt: "" });
   const [profileForm, setProfileForm] = useState(() => getProfileFormState(profile));
 
   const [cmsSubmitting, setCmsSubmitting] = useState(false);
@@ -905,11 +905,13 @@ export default function App() {
           title: entity.title || "",
           issuer: entity.issuer || "",
           credentialUrl: entity.credentialUrl || "",
+          credentialId: entity.credentialId || "",
+          featured: !!entity.featured,
           imageUrl: entity.imageUrl || "",
           issuedAt: entity.issuedAt || "",
         });
       } else {
-        setCertForm({ title: "", issuer: "", credentialUrl: "", imageUrl: "", issuedAt: "" });
+        setCertForm({ title: "", issuer: "", credentialUrl: "", credentialId: "", featured: false, imageUrl: "", issuedAt: "" });
       }
     }
 
@@ -1025,6 +1027,8 @@ export default function App() {
           title: certForm.title,
           issuer: certForm.issuer,
           credentialUrl: certForm.credentialUrl || null,
+          credentialId: certForm.credentialId.trim(),
+          featured: certForm.featured,
           imageUrl: certForm.imageUrl || "",
           issuedAt: certForm.issuedAt || "",
         };

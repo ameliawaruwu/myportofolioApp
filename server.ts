@@ -638,7 +638,7 @@ async function startServer() {
   // CRUD Certifications
   app.post("/api/certifications", authenticateJWT, async (req: AuthenticatedRequest, res: Response) => {
     try {
-      const { title, issuer, credentialUrl, imageUrl, issuedAt } = req.body;
+      const { title, issuer, credentialUrl, credentialId, featured, imageUrl, issuedAt } = req.body;
       if (!title || !issuer) {
         res.status(400).json({ error: "Title and issuer are required" });
         return;
@@ -649,6 +649,8 @@ async function startServer() {
         title,
         issuer,
         credentialUrl: credentialUrl || "",
+        credentialId: credentialId || "",
+        featured: !!featured,
         imageUrl: imageUrl || "",
         issuedAt: issuedAt || "",
       };
@@ -663,14 +665,14 @@ async function startServer() {
   app.put("/api/certifications/:id", authenticateJWT, async (req: AuthenticatedRequest, res: Response) => {
     try {
       const { id } = req.params;
-      const { title, issuer, credentialUrl, imageUrl, issuedAt } = req.body;
+      const { title, issuer, credentialUrl, credentialId, featured, imageUrl, issuedAt } = req.body;
       const data = await loadDB();
       const idx = data.certifications.findIndex((c: any) => c.id === id);
       if (idx === -1) {
         res.status(404).json({ error: "Certification not found" });
         return;
       }
-      data.certifications[idx] = { ...data.certifications[idx], id, title, issuer, credentialUrl: credentialUrl || "", imageUrl: imageUrl || "", issuedAt: issuedAt || "" };
+      data.certifications[idx] = { ...data.certifications[idx], id, title, issuer, credentialUrl: credentialUrl || "", credentialId: credentialId || "", featured: !!featured, imageUrl: imageUrl || "", issuedAt: issuedAt || "" };
       await saveDB(data);
       res.json(data.certifications[idx]);
     } catch (err: any) {

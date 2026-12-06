@@ -55,6 +55,8 @@ export interface Certification extends CmsMeta {
   title: string;
   issuer: string;
   credentialUrl: string | null;
+  credentialId?: string; // Credential / certificate number for verification
+  featured?: boolean; // Highlighted on the Home collage card
   imageUrl?: string; // Optional certificate image
   issuedAt?: string; // YYYY-MM
 }

@@ -538,6 +538,18 @@ export const CmsModal: React.FC<CmsModalProps> = ({
                   className="w-full px-4 py-2.5 rounded-2xl border border-slate-200 dark:border-zinc-800 bg-transparent text-sm"
                   placeholder="https://coursera.org/verify/..."
                 />
+                <p className="text-[11px] text-slate-400">Link verifikasi resmi (Dicoding, Credly, Coursera, dll). Pengunjung bisa klik untuk mengecek keasliannya.</p>
+              </div>
+
+              <div className="space-y-1">
+                <label className="text-xs font-bold text-slate-500">ID / Nomor Kredensial (opsional)</label>
+                <input
+                  type="text"
+                  value={certForm.credentialId || ""}
+                  onChange={(e) => setCertForm({ ...certForm, credentialId: e.target.value })}
+                  className="w-full px-4 py-2.5 rounded-2xl border border-slate-200 dark:border-zinc-800 bg-transparent text-sm"
+                  placeholder="mis. 0LZ0R1N3KP65"
+                />
               </div>
 
               <div className="space-y-1">
@@ -549,6 +561,19 @@ export const CmsModal: React.FC<CmsModalProps> = ({
                   className="w-full px-4 py-2.5 rounded-2xl border border-slate-200 dark:border-zinc-800 bg-transparent text-sm"
                 />
               </div>
+
+              <label className="flex items-start gap-3 p-3 rounded-2xl border border-amber-200 dark:border-amber-500/30 bg-amber-50/60 dark:bg-amber-500/5 cursor-pointer">
+                <input
+                  type="checkbox"
+                  checked={!!certForm.featured}
+                  onChange={(e) => setCertForm({ ...certForm, featured: e.target.checked })}
+                  className="mt-0.5 accent-amber-500"
+                />
+                <span className="text-xs">
+                  <span className="font-bold text-slate-700 dark:text-slate-200">Jadikan unggulan</span>
+                  <span className="block text-slate-500">Ditampilkan di kartu Sertifikasi pada Beranda (maks. 3, unggulan didahulukan).</span>
+                </span>
+              </label>
 
               <ImageField
                 label="Gambar sertifikat (opsional)"

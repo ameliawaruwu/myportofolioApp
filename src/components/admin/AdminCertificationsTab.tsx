@@ -1,5 +1,5 @@
 import React from "react";
-import { Plus, Edit3, Trash2 } from "lucide-react";
+import { Plus, Edit3, Trash2, Star, BadgeCheck } from "lucide-react";
 import { MetaControls, isShown } from "./AdminMetaControls";
 import { Certification } from "../../types";
 
@@ -47,7 +47,13 @@ export const AdminCertificationsTab: React.FC<AdminCertificationsTabProps> = ({
             ) : (
               certifications.map((c) => (
                 <tr key={c.id} className={`hover:bg-slate-50/50 dark:hover:bg-zinc-900/20 ${isShown(c) ? "" : "opacity-50"}`}>
-                  <td className="px-6 py-3 font-semibold">{c.title}</td>
+                  <td className="px-6 py-3 font-semibold">
+                    <span className="inline-flex items-center gap-1.5">
+                      {c.featured && <Star size={12} className="text-amber-500 fill-amber-400" aria-label="Unggulan" />}
+                      {c.title}
+                      {c.credentialUrl && <BadgeCheck size={13} className="text-emerald-500" aria-label="Ada link verifikasi" />}
+                    </span>
+                  </td>
                   <td className="px-6 py-3">{c.issuer}</td>
                   <td className="px-6 py-3 text-center">
                     <div className="flex items-center justify-center gap-1">
