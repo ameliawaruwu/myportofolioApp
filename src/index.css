@@ -152,6 +152,14 @@ html {
   scroll-behavior: smooth;
 }
 
+/* Public site on desktop: everything sized in rem scales down ~12.5%
+   so cards are not oversized at 100% browser zoom. Admin is unaffected. */
+@media (min-width: 1024px) {
+  html.site-compact {
+    font-size: 14px;
+  }
+}
+
 /* Lenis smooth scrolling */
 html.lenis,
 html.lenis body {

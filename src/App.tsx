@@ -638,6 +638,12 @@ export default function App() {
     localStorage.setItem("amel_portfolio_lang", lang);
   }, [lang]);
 
+  // Compact rem scale for the public pages only (see .site-compact in index.css)
+  useEffect(() => {
+    const compact = view !== "admin" && view !== "login";
+    document.documentElement.classList.toggle("site-compact", compact);
+  }, [view]);
+
   // Load public data on mount
   useEffect(() => {
     fetchPublicData();
