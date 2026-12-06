@@ -29,6 +29,30 @@ type Lang = "id" | "en";
 const tv = (obj: any, lang: Lang): string => (obj ? obj[lang] || obj.id || obj.en || "" : "");
 const L = (lang: Lang, id: string, en: string) => (lang === "id" ? id : en);
 
+// Contact fields accept a full link or just a username ("@amel", "amel").
+type SocialKind = "instagram" | "github" | "linkedin" | "whatsapp";
+const SOCIAL_BASE: Record<SocialKind, string> = {
+  instagram: "https://instagram.com/",
+  github: "https://github.com/",
+  linkedin: "https://linkedin.com/in/",
+  whatsapp: "https://wa.me/",
+};
+const socialUrl = (kind: SocialKind, raw?: string): string => {
+  const v = (raw || "").trim();
+  if (!v) return "";
+  if (/^https?:\/\//i.test(v)) return v;
+  if (kind === "whatsapp") return SOCIAL_BASE.whatsapp + v.replace(/\D/g, "");
+  if (/^(www\.)?[a-z0-9-]+\.[a-z]{2,}\//i.test(v)) return `https://${v}`;
+  return SOCIAL_BASE[kind] + v.replace(/^@/, "");
+};
+const socialLinks = (profile: ProfileSettings) =>
+  [
+    { key: "instagram", label: "Instagram", icon: Instagram, url: socialUrl("instagram", profile.contactInstagram) },
+    { key: "linkedin", label: "LinkedIn", icon: Linkedin, url: socialUrl("linkedin", profile.contactLinkedin) },
+    { key: "github", label: "GitHub", icon: Github, url: socialUrl("github", profile.contactGithub) },
+    { key: "whatsapp", label: "WhatsApp", icon: MessageSquare, url: socialUrl("whatsapp", profile.contactWhatsapp) },
+  ].filter((l) => l.url);
+
 const SECTION = "relative w-full max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-20 md:py-28";
 const CARD =
   "rounded-[1.25rem] border border-blue-100 dark:border-blue-500/20 bg-white/80 dark:bg-[#2a1d33]/70 backdrop-blur shadow-sm shadow-blue-200/40 dark:shadow-none";
@@ -173,13 +197,7 @@ export function HomeSection({
 
   const contacts = [
     profile.contactEmail && { icon: <Mail className="w-4 h-4" />, label: profile.contactEmail, url: `mailto:${profile.contactEmail}` },
-    profile.contactWhatsapp && {
-      icon: <MessageSquare className="w-4 h-4" />,
-      label: profile.contactWhatsapp,
-      url: `https://wa.me/${profile.contactWhatsapp.replace(/\D/g, "")}`,
-    },
-    profile.contactLinkedin && { icon: <Linkedin className="w-4 h-4" />, label: "LinkedIn", url: profile.contactLinkedin },
-    profile.contactGithub && { icon: <Github className="w-4 h-4" />, label: "GitHub", url: profile.contactGithub },
+    ...socialLinks(profile).map(({ icon: Icon, label, url }) => ({ icon: <Icon className="w-4 h-4" />, label, url })),
   ].filter(Boolean) as { icon: React.ReactNode; label: string; url: string }[];
 
   return (
@@ -1020,23 +1038,20 @@ export function ContactSection({
           </button>
         </div>
 
-        {(profile.contactLinkedin || profile.contactWhatsapp || profile.contactGithub) && (
-          <div className="flex flex-wrap justify-center gap-5 mt-8 text-sm font-semibold text-slate-500 dark:text-slate-400">
-            {profile.contactLinkedin && (
-              <a href={profile.contactLinkedin} target="_blank" rel="noreferrer" className="hover:text-blue-600 transition-colors">
-                LinkedIn
+        {socialLinks(profile).length > 0 && (
+          <div className="flex flex-wrap justify-center gap-3 mt-8">
+            {socialLinks(profile).map(({ key, label, icon: Icon, url }) => (
+              <a
+                key={key}
+                href={url}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex items-center gap-2 rounded-full px-4 py-2 text-sm font-semibold text-slate-600 dark:text-slate-300 bg-white/80 dark:bg-[#2a1d33]/80 border border-blue-100 dark:border-blue-500/20 hover:border-blue-300 hover:text-blue-700 dark:hover:text-white transition-colors"
+              >
+                <Icon className="w-4 h-4" />
+                {label}
               </a>
-            )}
-            {profile.contactWhatsapp && (
-              <a href={profile.contactWhatsapp} target="_blank" rel="noreferrer" className="hover:text-blue-600 transition-colors">
-                WhatsApp
-              </a>
-            )}
-            {profile.contactGithub && (
-              <a href={profile.contactGithub} target="_blank" rel="noreferrer" className="hover:text-blue-600 transition-colors">
-                GitHub
-              </a>
-            )}
+            ))}
           </div>
         )}
 
@@ -1098,11 +1113,7 @@ export function FooterSection({
 }) {
   const name = profile.fullName || "Amelia Waruwu";
   const short = name.split(/\s+/)[0].toUpperCase() + ".";
-  const links = [
-    { label: "LinkedIn", url: profile.contactLinkedin },
-    { label: "GitHub", url: profile.contactGithub },
-    { label: "Instagram", url: profile.contactInstagram },
-  ].filter((l) => l.url);
+  const links = socialLinks(profile).filter((l) => l.key !== "whatsapp");
 
   return (
     <footer className="relative w-full border-t border-blue-100 dark:border-blue-500/20">

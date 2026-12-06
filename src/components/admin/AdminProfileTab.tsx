@@ -229,63 +229,67 @@ export const AdminProfileTab: React.FC<AdminProfileTabProps> = ({
           </div>
         </div>
 
-        {/* SECTION 4: Saluran Kontak & Sosial Media */}
+        {/* SECTION 4: Kontak & Sosial Media */}
         <div className="space-y-4 pt-2">
           <h3 className="text-xs font-bold uppercase tracking-wider text-blue-600 dark:text-sky-400 border-b border-blue-500/20 pb-2">
-            4. Kelola Galeri Foto (Carousel Pada Bagian About)
+            4. Kontak &amp; Sosial Media
           </h3>
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+          <p className="text-[11px] text-slate-400">Kosongkan kolom yang tidak ingin ditampilkan di halaman publik.</p>
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             <div className="space-y-1">
-              <label className="text-xs font-bold text-slate-500">Alamat Email</label>
+              <label className="text-xs font-bold text-slate-500">Email</label>
               <input
                 type="email"
                 value={profileForm.contactEmail}
                 onChange={(e) => setProfileForm({ ...profileForm, contactEmail: e.target.value })}
                 className="w-full px-4 py-2.5 rounded-2xl border border-slate-200 dark:border-zinc-800 bg-transparent text-sm"
-                placeholder="ameliawaruwu50@gmail.com"
+                placeholder="nama@email.com"
               />
+              <p className="text-[11px] text-slate-400">Ditampilkan sebagai tombol "Kirim Email".</p>
             </div>
             <div className="space-y-1">
-              <label className="text-xs font-bold text-slate-500">LinkedIn URL</label>
+              <label className="text-xs font-bold text-slate-500">Instagram</label>
               <input
-                type="url"
+                type="text"
+                value={profileForm.contactInstagram}
+                onChange={(e) => setProfileForm({ ...profileForm, contactInstagram: e.target.value })}
+                className="w-full px-4 py-2.5 rounded-2xl border border-slate-200 dark:border-zinc-800 bg-transparent text-sm"
+                placeholder="@username atau https://instagram.com/username"
+              />
+              <p className="text-[11px] text-slate-400">Boleh isi username saja.</p>
+            </div>
+            <div className="space-y-1">
+              <label className="text-xs font-bold text-slate-500">LinkedIn</label>
+              <input
+                type="text"
                 value={profileForm.contactLinkedin}
                 onChange={(e) => setProfileForm({ ...profileForm, contactLinkedin: e.target.value })}
                 className="w-full px-4 py-2.5 rounded-2xl border border-slate-200 dark:border-zinc-800 bg-transparent text-sm"
-                placeholder="https://linkedin.com/in/..."
+                placeholder="https://linkedin.com/in/username"
               />
+              <p className="text-[11px] text-slate-400">Boleh isi username / link profil.</p>
             </div>
             <div className="space-y-1">
-              <label className="text-xs font-bold text-slate-500">WhatsApp URL / Nomor</label>
+              <label className="text-xs font-bold text-slate-500">GitHub</label>
+              <input
+                type="text"
+                value={profileForm.contactGithub}
+                onChange={(e) => setProfileForm({ ...profileForm, contactGithub: e.target.value })}
+                className="w-full px-4 py-2.5 rounded-2xl border border-slate-200 dark:border-zinc-800 bg-transparent text-sm"
+                placeholder="@username atau https://github.com/username"
+              />
+              <p className="text-[11px] text-slate-400">Boleh isi username saja.</p>
+            </div>
+            <div className="space-y-1">
+              <label className="text-xs font-bold text-slate-500">WhatsApp</label>
               <input
                 type="text"
                 value={profileForm.contactWhatsapp}
                 onChange={(e) => setProfileForm({ ...profileForm, contactWhatsapp: e.target.value })}
                 className="w-full px-4 py-2.5 rounded-2xl border border-slate-200 dark:border-zinc-800 bg-transparent text-sm"
-                placeholder="https://wa.me/6281234567890"
+                placeholder="6281234567890"
               />
-            </div>
-          </div>
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-            <div className="space-y-1">
-              <label className="text-xs font-bold text-slate-500">GitHub URL</label>
-              <input
-                type="url"
-                value={profileForm.contactGithub}
-                onChange={(e) => setProfileForm({ ...profileForm, contactGithub: e.target.value })}
-                className="w-full px-4 py-2.5 rounded-2xl border border-slate-200 dark:border-zinc-800 bg-transparent text-sm"
-                placeholder="https://github.com/..."
-              />
-            </div>
-            <div className="space-y-1">
-              <label className="text-xs font-bold text-slate-500">Instagram URL</label>
-              <input
-                type="url"
-                value={profileForm.contactInstagram}
-                onChange={(e) => setProfileForm({ ...profileForm, contactInstagram: e.target.value })}
-                className="w-full px-4 py-2.5 rounded-2xl border border-slate-200 dark:border-zinc-800 bg-transparent text-sm"
-                placeholder="https://instagram.com/..."
-              />
+              <p className="text-[11px] text-slate-400">Nomor dengan kode negara, atau link wa.me.</p>
             </div>
           </div>
         </div>
