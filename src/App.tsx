@@ -93,6 +93,23 @@ const parseAdminPath = (): { wantsAdmin: boolean; tab: AdminTab | null } => {
   return { wantsAdmin: true, tab };
 };
 
+/** Public detail pages and the address each one lives at. */
+type DetailView = "projects" | "experiences" | "skills" | "certifications" | "education";
+const DETAIL_PATHS: Record<DetailView, string> = {
+  projects: "/projects",
+  experiences: "/experience",
+  skills: "/skills",
+  certifications: "/certifications",
+  education: "/education",
+};
+
+/** Reads a public detail page ("/skills", "/projects", ...) from the address bar. */
+const parseDetailPath = (): DetailView | null => {
+  const path = window.location.pathname.replace(/\/+$/, "").toLowerCase();
+  const hit = (Object.keys(DETAIL_PATHS) as DetailView[]).find((v) => DETAIL_PATHS[v] === path);
+  return hit || null;
+};
+
 /** Placeholder that keeps some height while a lazy section downloads. */
 const SectionFallback = () => <div className="min-h-[40vh]" aria-hidden />;
 
@@ -685,12 +702,12 @@ export default function App() {
           setView("admin");
           fetchAdminData();
         } else {
-          setView(wantsAdmin ? "login" : "public");
+          setView(wantsAdmin ? "login" : parseDetailPath() || "public");
         }
         done();
       });
     } else {
-      setView(wantsAdmin ? "login" : "public");
+      setView(wantsAdmin ? "login" : parseDetailPath() || "public");
       done();
     }
     return () => {
@@ -703,13 +720,15 @@ export default function App() {
   const firstRouteSyncRef = useRef(true);
   useEffect(() => {
     if (!routeReady) return;
+    const detailPath = DETAIL_PATHS[view as DetailView];
     const target =
-      view === "admin" ? `/xadmin/panel/${adminTab}` : view === "login" ? "/xadmin" : "/";
+      view === "admin" ? `/xadmin/panel/${adminTab}` : view === "login" ? "/xadmin" : detailPath || "/";
     const current = window.location.pathname.replace(/\/+$/, "") || "/";
     // The first sync only tidies the URL the page was opened with (no extra history entry).
     const method = firstRouteSyncRef.current ? "replaceState" : "pushState";
     firstRouteSyncRef.current = false;
-    if (current !== target) window.history[method](null, "", target + window.location.hash);
+    // Section anchors (#contact) only mean something on the landing page.
+    if (current !== target) window.history[method](null, "", target + (detailPath ? "" : window.location.hash));
   }, [routeReady, view, adminTab]);
 
   // Back/forward buttons
@@ -717,7 +736,9 @@ export default function App() {
     const onPop = () => {
       const { wantsAdmin, tab } = parseAdminPath();
       if (!wantsAdmin) {
-        setView("public");
+        const detail = parseDetailPath();
+        setView(detail || "public");
+        if (detail) window.scrollTo({ top: 0 });
         return;
       }
       if (api.isAuthenticated()) {
