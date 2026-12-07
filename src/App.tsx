@@ -3,7 +3,7 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
-import React, { useState, useEffect, useRef } from "react";
+import React, { useState, useEffect, useRef, lazy, Suspense } from "react";
 import Lenis from "lenis";
 import { motion, AnimatePresence } from "motion/react";
 import {
@@ -45,15 +45,9 @@ import {
 import { api, AUTH_EXPIRED_EVENT } from "./lib/api";
 import { translations, Language, Theme } from "./lib/translations";
 import { CustomSectionBlock } from "./components/CustomSectionBlock";
-import {
-  HomeSection,
-  SkillsSection,
-  ExperienceSection,
-  ProjectsSection,
-  CertificationsSection,
-  ContactSection,
-  FooterSection,
-} from "./components/landing/LandingSections";
+import { HomeSection } from "./components/landing/HomeSection";
+import { LoadingScreen } from "./components/LoadingScreen";
+import { CustomCursor } from "./components/CustomCursor";
 import { CMS_CHANGED_EVENT, sortByOrder, isShown } from "./components/admin/AdminMetaControls";
 import {
   Project,
@@ -71,8 +65,32 @@ import {
   SkeletonBlock
 } from "./components/SkeletonLoader";
 import { AboutPhotoCarousel, convertDriveToDirectImage, getSkillIconUrl } from "./components/AboutPhotoCarousel";
-import { AdminDashboard } from "./components/admin/AdminDashboard";
-import { CmsModal } from "./components/admin/CmsModal";
+// Everything below the first screen (and the whole admin panel) is split into
+// separate chunks so the landing page opens with less JavaScript.
+const landing = () => import("./components/landing/LandingSections");
+const SkillsSection = lazy(() => landing().then((m) => ({ default: m.SkillsSection })));
+const ExperienceSection = lazy(() => landing().then((m) => ({ default: m.ExperienceSection })));
+const ProjectsSection = lazy(() => landing().then((m) => ({ default: m.ProjectsSection })));
+const CertificationsSection = lazy(() => landing().then((m) => ({ default: m.CertificationsSection })));
+const ContactSection = lazy(() => landing().then((m) => ({ default: m.ContactSection })));
+const FooterSection = lazy(() => landing().then((m) => ({ default: m.FooterSection })));
+const AdminDashboard = lazy(() => import("./components/admin/AdminDashboard").then((m) => ({ default: m.AdminDashboard })));
+const CmsModal = lazy(() => import("./components/admin/CmsModal").then((m) => ({ default: m.CmsModal })));
+
+type AdminTab = "profile" | "projects" | "skills" | "timeline" | "certs" | "sections" | "inbox";
+const ADMIN_TABS: AdminTab[] = ["profile", "projects", "skills", "timeline", "certs", "sections", "inbox"];
+
+/** Reads "/xadmin" or "/xadmin/panel/<tab>" from the address bar. */
+const parseAdminPath = (): { wantsAdmin: boolean; tab: AdminTab | null } => {
+  const path = window.location.pathname.replace(/\/+$/, "");
+  const m = path.match(/^\/xadmin(?:\/panel(?:\/([a-z]+))?)?$/);
+  if (!m) return { wantsAdmin: false, tab: null };
+  const tab = m[1] && (ADMIN_TABS as string[]).includes(m[1]) ? (m[1] as AdminTab) : null;
+  return { wantsAdmin: true, tab };
+};
+
+/** Placeholder that keeps some height while a lazy section downloads. */
+const SectionFallback = () => <div className="min-h-[40vh]" aria-hidden />;
 
 /* Continuous A-W Wave Logo (Reference geometric wave stroke with blue crossbar and dot) */
 const AWLogo = ({ className = "w-8 h-8" }: { className?: string }) => (
@@ -584,7 +602,7 @@ export default function App() {
   const [loginError, setLoginError] = useState("");
 
   // Admin CMS panel active tab: 'profile' | 'projects' | 'skills' | 'timeline' | 'certs' | 'inbox'
-  const [adminTab, setAdminTab] = useState<"profile" | "projects" | "skills" | "timeline" | "certs" | "sections" | "inbox">("profile");
+  const [adminTab, setAdminTab] = useState<AdminTab>(() => parseAdminPath().tab || "profile");
 
   // CMS Form States (modal/add/edit states)
   const [isCmsModalOpen, setIsCmsModalOpen] = useState(false);
@@ -650,26 +668,112 @@ export default function App() {
   }, []);
 
   // Sync view: only enter the admin panel once the server confirms the stored token
+  const [routeReady, setRouteReady] = useState(false);
   useEffect(() => {
-    const wantsAdmin = window.location.pathname.replace(/\/+$/, "") === "/xadmin";
+    const { wantsAdmin } = parseAdminPath();
     let cancelled = false;
+    const done = () => setRouteReady(true);
     if (api.isAuthenticated()) {
       api.verifySession().then((ok) => {
         if (cancelled) return;
-        if (ok) {
+        if (ok && wantsAdmin) {
           setView("admin");
           fetchAdminData();
         } else {
           setView(wantsAdmin ? "login" : "public");
         }
+        done();
       });
     } else {
       setView(wantsAdmin ? "login" : "public");
+      done();
     }
     return () => {
       cancelled = true;
     };
   }, []);
+
+  // Keep the address bar in step with the admin panel: /xadmin (login) and
+  // /xadmin/panel/<tab>, so a refresh lands on the same tab.
+  const firstRouteSyncRef = useRef(true);
+  useEffect(() => {
+    if (!routeReady) return;
+    const target =
+      view === "admin" ? `/xadmin/panel/${adminTab}` : view === "login" ? "/xadmin" : "/";
+    const current = window.location.pathname.replace(/\/+$/, "") || "/";
+    // The first sync only tidies the URL the page was opened with (no extra history entry).
+    const method = firstRouteSyncRef.current ? "replaceState" : "pushState";
+    firstRouteSyncRef.current = false;
+    if (current !== target) window.history[method](null, "", target + window.location.hash);
+  }, [routeReady, view, adminTab]);
+
+  // Back/forward buttons
+  useEffect(() => {
+    const onPop = () => {
+      const { wantsAdmin, tab } = parseAdminPath();
+      if (!wantsAdmin) {
+        setView("public");
+        return;
+      }
+      if (api.isAuthenticated()) {
+        setView("admin");
+        if (tab) setAdminTab(tab);
+      } else {
+        setView("login");
+      }
+    };
+    window.addEventListener("popstate", onPop);
+    return () => window.removeEventListener("popstate", onPop);
+  }, []);
+
+  // Browser tab title follows the owner's name
+  useEffect(() => {
+    const name = profile.fullName?.trim() || "Amelia Waruwu";
+    document.title =
+      view === "admin" || view === "login"
+        ? `Admin · ${name}`
+        : view === "projects"
+          ? `${lang === "id" ? "Proyek" : "Projects"} · ${name}`
+          : view === "experiences"
+            ? `${lang === "id" ? "Pengalaman" : "Experience"} · ${name}`
+            : `${name} · Portfolio`;
+  }, [profile.fullName, view, lang]);
+
+  // Intro splash: once per browser session, never on the admin routes
+  const [showLoader, setShowLoader] = useState(() => {
+    if (parseAdminPath().wantsAdmin) return false;
+    try {
+      return !sessionStorage.getItem("aw_intro_seen");
+    } catch {
+      return true;
+    }
+  });
+  const finishLoader = () => {
+    try {
+      sessionStorage.setItem("aw_intro_seen", "1");
+    } catch {}
+    setShowLoader(false);
+  };
+
+  // Navbar slides away while scrolling down and returns on the way up
+  const [navHidden, setNavHidden] = useState(false);
+  useEffect(() => {
+    if (view === "admin" || view === "login") {
+      setNavHidden(false);
+      return;
+    }
+    let lastY = window.scrollY;
+    const onScroll = () => {
+      const y = window.scrollY;
+      const delta = y - lastY;
+      if (y < 120) setNavHidden(false);
+      else if (delta > 6) setNavHidden(true);
+      else if (delta < -6) setNavHidden(false);
+      if (Math.abs(delta) > 6) lastY = y;
+    };
+    window.addEventListener("scroll", onScroll, { passive: true });
+    return () => window.removeEventListener("scroll", onScroll);
+  }, [view]);
 
   // Session expired while working in the admin panel -> back to the login form
   useEffect(() => {
@@ -1102,7 +1206,16 @@ export default function App() {
   return (
     <div className="min-h-screen font-sans transition-all duration-300 bg-pastel-wash text-slate-900 dark:bg-[#1e1424] dark:text-slate-100">
       {/* ---------------- NAVIGATION NAVBAR ---------------- */}
-      <nav className="sticky top-3 z-50 max-w-7xl mx-auto px-3 sm:px-6 lg:px-8 transition-all duration-300">
+      {showLoader && <LoadingScreen name={profile.fullName?.trim() || "Amelia Waruwu"} onDone={finishLoader} />}
+      {view !== "admin" && view !== "login" && <CustomCursor />}
+
+      <motion.nav
+        className="sticky top-3 z-50 max-w-7xl mx-auto px-3 sm:px-6 lg:px-8"
+        initial={false}
+        animate={{ y: navHidden ? "-140%" : "0%", opacity: navHidden ? 0 : 1 }}
+        transition={{ duration: 0.35, ease: [0.22, 1, 0.36, 1] }}
+        onFocusCapture={() => setNavHidden(false)}
+      >
         <div className="rounded-full bg-white/90 dark:bg-[#1e1424]/90 border border-slate-200/60 dark:border-blue-500/20 backdrop-blur-2xl shadow-xl shadow-blue-500/5 px-4 sm:px-6 py-2.5 flex items-center justify-between gap-3">
           <motion.div
             initial={{ opacity: 0, x: -15 }}
@@ -1245,7 +1358,7 @@ export default function App() {
             })}
           </div>
         )}
-      </nav>
+      </motion.nav>
 
       {/* ---------------- PUBLIC PORTFOLIO VIEW ---------------- */}
       {view === "public" && (
@@ -1259,6 +1372,7 @@ export default function App() {
             skills={skills}
             lang={lang}
           />
+          <Suspense fallback={<SectionFallback />}>
           <ProjectsSection
             projects={projects}
             lang={lang}
@@ -1317,6 +1431,7 @@ export default function App() {
               }
             }}
           />
+          </Suspense>
         </main>
       )}
 
@@ -1784,6 +1899,7 @@ export default function App() {
       )}
 
       {/* ---------------- ADMIN CMS DASHBOARD VIEW ---------------- */}
+      <Suspense fallback={null}>
       {view === "admin" && (
         <AdminDashboard
           adminTab={adminTab}
@@ -1810,6 +1926,7 @@ export default function App() {
       )}
 
       {/* ---------------- CMS CRUD DYNAMIC MODAL ---------------- */}
+      {view === "admin" && (
       <CmsModal
         isOpen={isCmsModalOpen}
         onClose={() => setIsCmsModalOpen(false)}
@@ -1830,6 +1947,8 @@ export default function App() {
         cmsSubmitting={cmsSubmitting}
         t={t}
       />
+      )}
+      </Suspense>
     </div>
   );
 }

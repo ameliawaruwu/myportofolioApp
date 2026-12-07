@@ -154,6 +154,9 @@ html {
 
 /* Public site on desktop: everything sized in rem scales down ~12.5%
    so cards are not oversized at 100% browser zoom. Admin is unaffected. */
+html.site-compact {
+  font-size: 15px;
+}
 @media (min-width: 1024px) {
   html.site-compact {
     font-size: 14px;
@@ -213,4 +216,15 @@ button[class*="rounded-"] {
   padding-top: max(0.55rem, inherit);
   padding-bottom: max(0.55rem, inherit);
   overflow: visible !important;
+}
+
+/* Custom cursor (desktop): hide the native arrow, keep the text caret in fields */
+html.has-custom-cursor,
+html.has-custom-cursor * {
+  cursor: none !important;
+}
+html.has-custom-cursor input,
+html.has-custom-cursor textarea,
+html.has-custom-cursor [contenteditable="true"] {
+  cursor: text !important;
 }

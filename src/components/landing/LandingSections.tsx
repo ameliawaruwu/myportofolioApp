@@ -3,7 +3,7 @@
 // draggable project stack, certificate marquee, big-type Contact) but in the
 // site's soft pastel palette and fed entirely by this portfolio's CMS data.
 import React, { useMemo, useState } from "react";
-import { AnimatePresence, motion } from "motion/react";
+import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import {
   ArrowRight,
   ArrowUpRight,
@@ -24,448 +24,27 @@ import {
 import Stack from "./Stack";
 import { convertDriveToDirectImage, getSkillIconUrl } from "../AboutPhotoCarousel";
 import type { Certification, Education, Experience, ProfileSettings, Project, Skill } from "../../types";
+import {
+  Lang,
+  tv,
+  L,
+  SocialKind,
+  SOCIAL_BASE,
+  socialUrl,
+  socialLinks,
+  SECTION,
+  CARD,
+  GRADIENT_TEXT,
+  OUTLINE,
+  TONES,
+  GLASS,
+  SoftDecor,
+  SectionTitle,
+  fmtMonth,
+  CardHeading,
+  CollageCard,
+} from "./shared";
 
-type Lang = "id" | "en";
-
-const tv = (obj: any, lang: Lang): string => (obj ? obj[lang] || obj.id || obj.en || "" : "");
-const L = (lang: Lang, id: string, en: string) => (lang === "id" ? id : en);
-
-// Contact fields accept a full link or just a username ("@amel", "amel").
-type SocialKind = "instagram" | "github" | "linkedin" | "whatsapp";
-const SOCIAL_BASE: Record<SocialKind, string> = {
-  instagram: "https://instagram.com/",
-  github: "https://github.com/",
-  linkedin: "https://linkedin.com/in/",
-  whatsapp: "https://wa.me/",
-};
-const socialUrl = (kind: SocialKind, raw?: string): string => {
-  const v = (raw || "").trim();
-  if (!v) return "";
-  if (/^https?:\/\//i.test(v)) return v;
-  if (kind === "whatsapp") return SOCIAL_BASE.whatsapp + v.replace(/\D/g, "");
-  if (/^(www\.)?[a-z0-9-]+\.[a-z]{2,}\//i.test(v)) return `https://${v}`;
-  return SOCIAL_BASE[kind] + v.replace(/^@/, "");
-};
-const socialLinks = (profile: ProfileSettings) =>
-  [
-    { key: "instagram", label: "Instagram", icon: Instagram, url: socialUrl("instagram", profile.contactInstagram) },
-    { key: "linkedin", label: "LinkedIn", icon: Linkedin, url: socialUrl("linkedin", profile.contactLinkedin) },
-    { key: "github", label: "GitHub", icon: Github, url: socialUrl("github", profile.contactGithub) },
-    { key: "whatsapp", label: "WhatsApp", icon: MessageSquare, url: socialUrl("whatsapp", profile.contactWhatsapp) },
-  ].filter((l) => l.url);
-
-const SECTION = "relative w-full max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-20 md:py-28";
-const CARD =
-  "rounded-[1.25rem] border border-blue-100 dark:border-blue-500/20 bg-white/80 dark:bg-[#2a1d33]/70 backdrop-blur shadow-sm shadow-blue-200/40 dark:shadow-none";
-const GRADIENT_TEXT =
-  "bg-gradient-to-r from-blue-600 via-blue-500 to-sky-600 dark:from-blue-300 dark:to-sky-300 bg-clip-text text-transparent";
-const OUTLINE: React.CSSProperties = { WebkitTextStroke: "2px #e070a2", color: "transparent" };
-
-/** Soft pastel tones cycled across cards, matching the Home collage (blue = pink, sky = lavender). */
-const TONES = [
-  {
-    fill: "from-blue-100 via-white to-sky-100 dark:from-blue-500/15 dark:via-[#2a1d33] dark:to-[#2a1d33]",
-    text: "text-blue-700 dark:text-blue-200",
-    chip: "border-blue-200 dark:border-blue-400/30 text-blue-800 dark:text-blue-100",
-    badge: "from-blue-500 to-sky-500",
-  },
-  {
-    fill: "from-sky-100 via-white to-blue-100 dark:from-sky-500/15 dark:via-[#2a1d33] dark:to-[#2a1d33]",
-    text: "text-sky-700 dark:text-sky-200",
-    chip: "border-sky-300/70 dark:border-sky-400/30 text-sky-800 dark:text-sky-100",
-    badge: "from-sky-500 to-blue-500",
-  },
-  {
-    fill: "from-amber-100 via-yellow-50 to-white dark:from-amber-500/15 dark:via-[#2a1d33] dark:to-[#2a1d33]",
-    text: "text-amber-700 dark:text-amber-200",
-    chip: "border-amber-300/70 dark:border-amber-400/30 text-amber-800 dark:text-amber-100",
-    badge: "from-amber-400 to-orange-400",
-  },
-];
-
-/** Glassy card shell shared with the Home collage cards. */
-const GLASS =
-  "rounded-[1.5rem] border border-white/80 dark:border-white/10 shadow-lg shadow-blue-200/50 dark:shadow-none backdrop-blur";
-
-/** Soft blob + dot grid decoration (parent must be relative + overflow-hidden). */
-const SoftDecor = () => (
-  <div aria-hidden className="absolute inset-0 pointer-events-none">
-    <div className="absolute -top-10 -left-10 w-36 h-36 rounded-full bg-gradient-to-br from-sky-300/40 to-blue-300/30 blur-2xl" />
-    <div className="absolute top-4 right-4 w-20 h-14 opacity-40 dark:opacity-20 bg-[radial-gradient(circle,#c084fc_1.2px,transparent_1.6px)] [background-size:10px_10px]" />
-  </div>
-);
-
-/** Big faint watermark word behind a section heading. */
-function SectionTitle({ watermark, title }: { watermark: string; title: string }) {
-  return (
-    <div className="relative mb-14 md:mb-20 text-center md:text-left">
-      <span
-        aria-hidden
-        className="absolute -top-10 md:-top-16 left-1/2 md:left-0 -translate-x-1/2 md:translate-x-0 text-[14vw] md:text-[8vw] leading-none font-black text-blue-500/10 dark:text-blue-300/10 select-none pointer-events-none whitespace-nowrap"
-      >
-        {watermark}
-      </span>
-      <h2 className={`relative z-10 text-3xl md:text-5xl font-extrabold tracking-tight pb-1 ${GRADIENT_TEXT}`}>{title}</h2>
-    </div>
-  );
-}
-
-const fmtMonth = (date: string | null | undefined, lang: Lang) => {
-  if (!date) return L(lang, "Sekarang", "Present");
-  const d = new Date(date.length === 7 ? date + "-01" : date);
-  if (isNaN(d.getTime())) return date;
-  return d.toLocaleDateString(lang === "id" ? "id-ID" : "en-US", { month: "short", year: "numeric" });
-};
-
-// ---------------------------------------------------------------- HOME (collage intro)
-
-/** Five-point star in a 100x100 box; the thick round-joined stroke softens its tips. */
-const STAR_PATH = (() => {
-  const pts: string[] = [];
-  for (let i = 0; i < 10; i++) {
-    const r = i % 2 === 0 ? 43 : 24;
-    const a = -Math.PI / 2 + (i * Math.PI) / 5;
-    pts.push(`${(50 + r * Math.cos(a)).toFixed(2)},${(54 + r * Math.sin(a)).toFixed(2)}`);
-  }
-  return `M${pts.join("L")}Z`;
-})();
-
-/** A slightly tilted, softly draggable card on the collage board. */
-function CollageCard({
-  tilt = 0,
-  delay = 0,
-  className = "",
-  id,
-  children,
-}: {
-  tilt?: number;
-  delay?: number;
-  className?: string;
-  id?: string;
-  children: React.ReactNode;
-}) {
-  return (
-    <motion.div
-      id={id}
-      initial={{ opacity: 0, y: 30, rotate: 0 }}
-      whileInView={{ opacity: 1, y: 0, rotate: tilt }}
-      viewport={{ once: true, margin: "-60px" }}
-      transition={{ type: "spring", stiffness: 120, damping: 16, delay }}
-      drag
-      dragSnapToOrigin
-      dragElastic={0.25}
-      whileHover={{ scale: 1.03, rotate: 0, zIndex: 30 }}
-      whileDrag={{ scale: 1.05, zIndex: 40, cursor: "grabbing" }}
-      className={`relative z-10 cursor-grab rounded-[1.5rem] border border-white/80 dark:border-white/10 shadow-lg shadow-blue-200/50 dark:shadow-none backdrop-blur ${className}`}
-    >
-      {children}
-    </motion.div>
-  );
-}
-
-const CardHeading = ({ children, className = "" }: { children: React.ReactNode; className?: string }) => (
-  <h4 className={`text-lg md:text-xl font-black tracking-tight mb-3 ${className}`}>{children}</h4>
-);
-
-export function HomeSection({
-  profile,
-  educations,
-  experiences,
-  certifications,
-  skills,
-  lang,
-  onContact,
-}: {
-  profile: ProfileSettings;
-  educations: Education[];
-  experiences: Experience[];
-  certifications: Certification[];
-  skills: Skill[];
-  lang: Lang;
-  onContact: () => void;
-}) {
-  const name = (profile.fullName || "Amelia Waruwu").trim();
-  const firstName = name.split(/\s+/)[0] || name;
-  const initials = name.split(/\s+/).map((w) => w[0]).join("").slice(0, 2).toUpperCase();
-  const photos = (profile.aboutPhotos || []).filter(Boolean);
-  const subtitle = tv(profile.aboutCardSubtitle, lang) || tv(profile.heroSubtitle, lang);
-
-  const yearOf = (d?: string | null) => (d ? d.slice(0, 4) : "");
-  const expList = [...experiences]
-    .sort((a, b) => (b.startDate || "").localeCompare(a.startDate || ""))
-    .slice(0, 5);
-  const iconSkills = skills.filter((s) => getSkillIconUrl(s)).slice(0, 6);
-
-  const contacts = [
-    profile.contactEmail && { icon: <Mail className="w-4 h-4" />, label: profile.contactEmail, url: `mailto:${profile.contactEmail}` },
-    ...socialLinks(profile).map(({ icon: Icon, label, url }) => ({ icon: <Icon className="w-4 h-4" />, label, url })),
-  ].filter(Boolean) as { icon: React.ReactNode; label: string; url: string }[];
-
-  return (
-    <section id="home" className="relative w-full max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-28 md:pt-32 pb-20 md:pb-24 overflow-hidden">
-      <div className="relative">
-        {/* Soft rounded star the cards are pinned around */}
-        <div aria-hidden className="absolute -inset-x-[6%] md:inset-x-[4%] lg:inset-x-[8%] -top-[2%] bottom-0 pointer-events-none dark:opacity-30">
-        <svg
-          viewBox="0 0 100 100"
-          preserveAspectRatio="xMidYMid meet"
-          className="w-full h-full overflow-visible"
-        >
-          <defs>
-            <linearGradient id="collageStar" x1="0" y1="0" x2="1" y2="1">
-              <stop offset="0%" stopColor="#c7b6ff" />
-              <stop offset="55%" stopColor="#dfc8ff" />
-              <stop offset="100%" stopColor="#f9c2dc" />
-            </linearGradient>
-          </defs>
-          <path
-            d={STAR_PATH}
-            fill="url(#collageStar)"
-            stroke="url(#collageStar)"
-            strokeWidth={14}
-            strokeLinejoin="round"
-            opacity={0.85}
-          />
-        </svg>
-        </div>
-
-        <div className="relative grid grid-cols-1 md:grid-cols-2 lg:grid-cols-12 gap-6 lg:gap-5 items-start">
-          {/* ---------- Left column: photo + experience */}
-          <div className="lg:col-span-4 flex flex-col gap-12 lg:pt-6">
-            <CollageCard tilt={-3} className="bg-white/90 dark:bg-[#2a1d33]/90 p-3 max-w-[300px] lg:max-w-[260px] mx-auto w-full">
-              <div className="relative aspect-[3/4] rounded-[1.1rem] overflow-hidden bg-gradient-to-b from-blue-100 via-sky-100 to-cyan-100 dark:from-blue-500/20 dark:to-[#2a1d33]">
-                {profile.avatarUrl || photos.length > 0 ? (
-                  <img
-                    src={convertDriveToDirectImage(profile.avatarUrl || photos[0])}
-                    alt={name}
-                    draggable={false}
-                    className="w-full h-full object-cover object-center pointer-events-none"
-                  />
-                ) : (
-                  <div className="w-full h-full flex items-center justify-center">
-                    <span className={`text-8xl font-black tracking-tighter ${GRADIENT_TEXT}`}>{initials}</span>
-                  </div>
-                )}
-              </div>
-              <span className="absolute -bottom-4 left-6 rotate-[-4deg] px-5 py-1.5 rounded-xl bg-gradient-to-r from-amber-200 to-yellow-100 border border-white text-amber-800 font-black tracking-[0.2em] text-sm shadow-md">
-                {firstName.toUpperCase()}
-              </span>
-            </CollageCard>
-
-            <CollageCard tilt={1.5} delay={0.15} className="bg-white/90 dark:bg-[#2a1d33]/90 p-5 pr-14 overflow-hidden">
-              <span
-                aria-hidden
-                className="absolute right-0 top-0 bottom-0 w-11 flex items-center justify-center bg-gradient-to-b from-blue-200 to-sky-200 dark:from-blue-500/30 dark:to-sky-500/30 text-blue-700 dark:text-blue-100 font-black text-xs tracking-[0.35em] [writing-mode:vertical-rl]"
-              >
-                {L(lang, "PENGALAMAN", "EXPERIENCE")}
-              </span>
-              {expList.length === 0 && <p className="text-sm text-slate-500">-</p>}
-              <ul className="space-y-3">
-                {expList.map((e) => (
-                  <li key={e.id} className="leading-tight">
-                    <p className="text-sm md:text-base font-bold text-slate-800 dark:text-white">
-                      <span className="text-blue-600 dark:text-blue-300">{yearOf(e.startDate)}</span> · {e.role}
-                    </p>
-                    <p className="text-xs text-slate-500 dark:text-slate-400">{e.company}</p>
-                  </li>
-                ))}
-              </ul>
-            </CollageCard>
-          </div>
-
-          {/* ---------- Centre: the greeting, sitting on the blob */}
-          <motion.div
-            initial={{ opacity: 0, y: 24 }}
-            whileInView={{ opacity: 1, y: 0 }}
-            viewport={{ once: true }}
-            transition={{ duration: 0.6 }}
-            className="relative z-10 lg:col-span-4 md:col-span-2 lg:col-start-5 lg:row-start-1 text-center lg:pt-16 px-2"
-          >
-            <p className="text-3xl md:text-4xl font-black tracking-tight text-blue-700 dark:text-blue-200">Hi!</p>
-            <h2 className={`text-4xl md:text-5xl font-black tracking-tight pb-1 mb-4 ${GRADIENT_TEXT}`}>
-              {L(lang, "Saya", "I'm")} {firstName}
-            </h2>
-            {subtitle && (
-              <p className="text-xs md:text-sm font-bold uppercase tracking-widest text-blue-600 dark:text-blue-300 mb-4">{subtitle}</p>
-            )}
-            <p className="text-slate-700 dark:text-slate-300 text-sm md:text-base leading-relaxed font-medium">{tv(profile.aboutMe, lang)}</p>
-            {tv(profile.heroBadge, lang) && (
-              <p className="mt-5 inline-flex items-center gap-2 px-4 py-2 rounded-full bg-white/80 dark:bg-[#2a1d33]/80 text-xs md:text-sm font-semibold text-blue-700 dark:text-blue-200">
-                <span className="relative flex h-2 w-2">
-                  <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-blue-400 opacity-60" />
-                  <span className="relative inline-flex rounded-full h-2 w-2 bg-blue-500" />
-                </span>
-                {tv(profile.heroBadge, lang)}
-              </p>
-            )}
-
-            <div className="mt-7 flex flex-wrap items-center justify-center gap-3">
-              <button
-                onClick={onContact}
-                className="inline-flex items-center rounded-full bg-gradient-to-r from-blue-600 to-sky-600 text-white px-6 py-3 text-sm font-semibold shadow-md shadow-blue-500/30 transition-transform hover:scale-105 cursor-pointer"
-              >
-                {L(lang, "Mari berkolaborasi", "Let's collaborate")} <ArrowUpRight className="w-4 h-4 ml-2" />
-              </button>
-              {profile.cvUrl && (
-                <a
-                  href={profile.cvUrl}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="inline-flex items-center rounded-full bg-white/80 dark:bg-transparent border-2 border-blue-300 dark:border-blue-400/50 text-blue-700 dark:text-blue-200 px-6 py-[10px] text-sm font-semibold transition-transform hover:scale-105"
-                >
-                  {L(lang, "Lihat CV", "View CV")}
-                </a>
-              )}
-            </div>
-
-            {contacts.length > 0 && (
-              <div className="mt-8">
-                <p className="text-xl md:text-2xl font-black tracking-[0.15em] text-blue-700 dark:text-blue-200 mb-3">
-                  {L(lang, "KONTAK SAYA", "CONTACT ME")}
-                </p>
-                <ul className="inline-flex flex-col items-start gap-2 text-sm text-slate-700 dark:text-slate-300">
-                  {contacts.map((c) => (
-                    <li key={c.url}>
-                      <a
-                        href={c.url}
-                        target={c.url.startsWith("mailto:") ? undefined : "_blank"}
-                        rel="noopener noreferrer"
-                        className="inline-flex items-center gap-3 hover:text-blue-600 dark:hover:text-blue-300 transition-colors"
-                      >
-                        <span className="text-blue-500 dark:text-blue-300">{c.icon}</span>
-                        {c.label}
-                      </a>
-                    </li>
-                  ))}
-                </ul>
-              </div>
-            )}
-          </motion.div>
-
-          {/* ---------- Right column: certifications, education, skills, tools */}
-          <div className="lg:col-span-4 flex flex-col gap-6">
-            {certifications.length > 0 && (
-              <CollageCard tilt={3} delay={0.1} className="bg-gradient-to-br from-amber-100 via-yellow-50 to-white dark:from-amber-500/15 dark:to-[#2a1d33] p-5">
-                <CardHeading className="text-amber-700 dark:text-amber-200 flex items-center gap-2">
-                  <Award className="w-5 h-5" /> {L(lang, "Sertifikasi", "Certifications")}
-                </CardHeading>
-                <ul className="space-y-2.5">
-                  {[...certifications]
-                    .sort((a, b) => Number(!!b.featured) - Number(!!a.featured))
-                    .slice(0, 3)
-                    .map((c) => (
-                    <li key={c.id} className="leading-tight">
-                      <p className="text-sm font-bold text-slate-800 dark:text-white">
-                        {c.issuedAt && <span className="text-amber-700 dark:text-amber-200">{c.issuedAt.slice(0, 4)} · </span>}
-                        {c.title}
-                      </p>
-                      <p className="text-xs text-slate-500 dark:text-slate-400">{c.issuer}</p>
-                    </li>
-                  ))}
-                </ul>
-              </CollageCard>
-            )}
-
-            <CollageCard
-              id="education"
-              tilt={-2}
-              delay={0.2}
-              className="bg-gradient-to-br from-blue-100 via-white to-sky-100 dark:from-blue-500/15 dark:to-[#2a1d33] p-5 pt-6"
-            >
-              {/* decoration: soft blob + dot grid, clipped to the card */}
-              <div aria-hidden className="absolute inset-0 rounded-[1.5rem] overflow-hidden pointer-events-none">
-                <div className="absolute -top-10 -left-10 w-36 h-36 rounded-full bg-gradient-to-br from-sky-300/40 to-blue-300/30 blur-2xl" />
-                <div className="absolute bottom-3 right-3 w-20 h-14 opacity-40 dark:opacity-20 bg-[radial-gradient(circle,#c084fc_1.2px,transparent_1.6px)] [background-size:10px_10px]" />
-              </div>
-
-              <CardHeading className="relative text-blue-700 dark:text-blue-200 flex items-center gap-2 justify-end">
-                <GraduationCap className="w-5 h-5" /> {L(lang, "Pendidikan", "Education")}
-              </CardHeading>
-              {educations.length === 0 && <p className="relative text-sm text-slate-500">-</p>}
-              <div className="relative space-y-4">
-                {educations.slice(0, 2).map((e) => {
-                  const gpaValue = e.gpa?.split(/\s/)[0];
-                  const [degreeTitle, major] = (e.degree || "").split(/\s+-\s+/);
-                  return (
-                    <div key={e.id} className="flex items-center gap-4">
-                      {/* medal: gradient ring around a cap icon */}
-                      <div className="relative shrink-0">
-                        <div className="w-[5.5rem] h-[5.5rem] rounded-full p-[3px] bg-gradient-to-br from-blue-500 via-sky-400 to-amber-300 shadow-lg shadow-blue-300/40 dark:shadow-none">
-                          <div className="w-full h-full rounded-full bg-white dark:bg-[#2a1d33] flex flex-col items-center justify-center border-4 border-dashed border-blue-100 dark:border-white/10">
-                            <GraduationCap className="w-7 h-7 text-blue-600 dark:text-blue-300" />
-                            <span className="text-[10px] font-black tracking-wider text-sky-700 dark:text-sky-200 mt-0.5">
-                              {e.endYear || "NOW"}
-                            </span>
-                          </div>
-                        </div>
-                      </div>
-
-                      <div className="min-w-0 text-left">
-                        <p className="text-sm md:text-base font-black text-slate-800 dark:text-white leading-tight">{e.institution}</p>
-                        {degreeTitle && <p className="text-xs font-semibold text-blue-700 dark:text-blue-200 mt-1 leading-snug">{degreeTitle}</p>}
-                        {major && <p className="text-[11px] text-slate-500 dark:text-slate-400 leading-snug">{major}</p>}
-                        <div className="mt-2 flex flex-wrap gap-1.5">
-                          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-white/80 dark:bg-white/5 border border-sky-200 dark:border-sky-400/30 text-[10px] font-bold text-sky-800 dark:text-sky-100">
-                            <Calendar className="w-3 h-3" /> {e.startYear} – {e.endYear || L(lang, "Sekarang", "Present")}
-                          </span>
-                          {gpaValue && (
-                            <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-gradient-to-r from-blue-500 to-sky-500 text-white text-[10px] font-bold shadow-sm">
-                              <Trophy className="w-3 h-3" /> {L(lang, "IPK", "GPA")} {gpaValue}
-                            </span>
-                          )}
-                        </div>
-                      </div>
-                    </div>
-                  );
-                })}
-              </div>
-            </CollageCard>
-
-            {skills.length > 0 && (
-              <CollageCard tilt={2} delay={0.3} className="bg-gradient-to-br from-sky-100 via-white to-blue-100 dark:from-sky-500/15 dark:to-[#2a1d33] p-5">
-                <CardHeading className="text-sky-700 dark:text-sky-200">{L(lang, "Keahlian", "Skills")}</CardHeading>
-                <div className="flex flex-wrap gap-2">
-                  {skills.slice(0, 10).map((s) => (
-                    <span
-                      key={s.id}
-                      className="px-3 py-1 rounded-full border border-sky-300/70 dark:border-sky-400/30 bg-white/80 dark:bg-white/5 text-xs font-semibold text-sky-800 dark:text-sky-100"
-                    >
-                      {s.name}
-                    </span>
-                  ))}
-                </div>
-              </CollageCard>
-            )}
-
-            {iconSkills.length > 0 && (
-              <motion.div
-                initial={{ opacity: 0, scale: 0.8 }}
-                whileInView={{ opacity: 1, scale: 1 }}
-                viewport={{ once: true }}
-                transition={{ delay: 0.4 }}
-                className="relative flex flex-wrap justify-center gap-3 py-2"
-              >
-                {iconSkills.map((s, i) => (
-                  <motion.div
-                    key={s.id}
-                    title={s.name}
-                    animate={{ y: [0, i % 2 ? 6 : -6, 0] }}
-                    transition={{ duration: 3 + i * 0.4, repeat: Infinity, ease: "easeInOut" }}
-                    className="w-14 h-14 rounded-2xl bg-white dark:bg-[#2a1d33] border-2 border-blue-200 dark:border-blue-500/30 shadow-md shadow-blue-200/50 dark:shadow-none flex items-center justify-center"
-                  >
-                    <img src={getSkillIconUrl(s)!} alt={s.name} className="w-8 h-8 object-contain" />
-                  </motion.div>
-                ))}
-              </motion.div>
-            )}
-          </div>
-        </div>
-      </div>
-    </section>
-  );
-}
-
-// ---------------------------------------------------------------- SKILLS
 
 const CATEGORY_ORDER = ["Frontend", "Backend", "Database", "Tools", "Mobile", "Design"];
 const CATEGORY_DESC: Record<string, [string, string]> = {
@@ -491,7 +70,7 @@ export function SkillsSection({ groupedSkills, lang }: { groupedSkills: Record<s
       {categories.length === 0 ? (
         <p className="text-center text-slate-500 dark:text-slate-400 py-12">{L(lang, "Belum ada keahlian.", "No skills yet.")}</p>
       ) : (
-        <div className="grid md:grid-cols-2 gap-6 md:gap-8">
+        <div className="grid md:grid-cols-2 gap-5 md:gap-6">
           {categories.map((cat, i) => {
             const list = groupedSkills[cat];
             const desc = CATEGORY_DESC[cat.toLowerCase()];
@@ -508,11 +87,11 @@ export function SkillsSection({ groupedSkills, lang }: { groupedSkills: Record<s
                 transition={{ type: "spring", stiffness: 120, damping: 16, delay: (i % 2) * 0.08 }}
                 className={`group relative flex flex-col ${GLASS} bg-white/85 dark:bg-[#2a1d33]/85 overflow-hidden ${wide ? "md:col-span-2" : ""}`}
               >
-                <div className={`relative flex items-start justify-between gap-4 p-6 md:p-7 bg-gradient-to-br ${tone.fill} overflow-hidden`}>
+                <div className={`relative flex items-start justify-between gap-4 p-5 bg-gradient-to-br ${tone.fill} overflow-hidden`}>
                   <SoftDecor />
                   <span
                     aria-hidden
-                    className="absolute right-20 -bottom-4 text-[5.5rem] leading-none font-black text-white/80 dark:text-white/5 pointer-events-none select-none"
+                    className="absolute right-16 -bottom-3 text-[4.25rem] leading-none font-black text-white/80 dark:text-white/5 pointer-events-none select-none"
                   >
                     {String(list.length).padStart(2, "0")}
                   </span>
@@ -520,24 +99,24 @@ export function SkillsSection({ groupedSkills, lang }: { groupedSkills: Record<s
                     <span className={`inline-block mb-3 px-2.5 py-0.5 rounded-full bg-gradient-to-r ${tone.badge} text-[10px] font-black tracking-[0.2em] text-white shadow-sm`}>
                       {String(i + 1).padStart(2, "0")}
                     </span>
-                    <h3 className={`text-2xl md:text-3xl font-black tracking-tight leading-none ${tone.text}`}>{cat.toUpperCase()}</h3>
+                    <h3 className={`text-xl md:text-2xl font-black tracking-tight leading-none ${tone.text}`}>{cat.toUpperCase()}</h3>
                     {desc && (
                       <p className="mt-3 text-sm md:text-base font-medium text-slate-600 dark:text-slate-300 max-w-md">{lang === "id" ? desc[0] : desc[1]}</p>
                     )}
                   </div>
                   <span
-                    className={`relative shrink-0 w-11 h-11 rounded-full bg-white/80 dark:bg-white/10 border border-white dark:border-white/10 shadow-sm flex items-center justify-center ${tone.text} transition-all duration-300 group-hover:bg-gradient-to-r group-hover:from-blue-600 group-hover:to-sky-600 group-hover:text-white group-hover:rotate-45`}
+                    className={`relative shrink-0 w-9 h-9 rounded-full bg-white/80 dark:bg-white/10 border border-white dark:border-white/10 shadow-sm flex items-center justify-center ${tone.text} transition-all duration-300 group-hover:bg-gradient-to-r group-hover:from-blue-600 group-hover:to-sky-600 group-hover:text-white group-hover:rotate-45`}
                   >
                     <ArrowUpRight className="w-5 h-5" />
                   </span>
                 </div>
-                <div className="flex flex-wrap gap-2 p-5 md:p-6">
+                <div className="flex flex-wrap gap-1.5 md:gap-2 p-4 md:p-5">
                   {list.map((s) => {
                     const icon = getSkillIconUrl(s);
                     return (
                       <span
                         key={s.id}
-                        className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full border ${tone.chip} bg-white/80 dark:bg-white/5 text-xs md:text-sm font-semibold`}
+                        className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full border ${tone.chip} bg-white/80 dark:bg-white/5 text-xs font-semibold`}
                       >
                         {icon && <img src={icon} alt="" className="w-4 h-4 object-contain" />}
                         {s.name}
@@ -596,14 +175,14 @@ export function ExperienceSection({
                   role="tab"
                   aria-selected={on}
                   onClick={() => setActive(i)}
-                  className={`group snap-start shrink-0 w-56 lg:w-full flex items-center gap-3 text-left px-4 py-3 rounded-2xl border transition-all duration-300 cursor-pointer ${
+                  className={`group snap-start shrink-0 w-48 sm:w-56 lg:w-full flex items-center gap-3 text-left px-3.5 py-2.5 rounded-2xl border transition-all duration-300 cursor-pointer ${
                     on
                       ? `border-white dark:border-white/10 bg-gradient-to-br ${t.fill} shadow-lg shadow-blue-200/60 dark:shadow-none lg:translate-x-2`
                       : "border-white/80 dark:border-white/10 bg-white/70 dark:bg-white/5 shadow-sm shadow-blue-200/40 dark:shadow-none hover:bg-white dark:hover:bg-white/10"
                   }`}
                 >
                   <span
-                    className={`shrink-0 w-9 h-9 rounded-xl flex items-center justify-center text-xs font-black transition-colors ${
+                    className={`shrink-0 w-8 h-8 rounded-xl flex items-center justify-center text-[11px] font-black transition-colors ${
                       on ? `bg-gradient-to-br ${t.badge} text-white shadow-md` : "bg-white dark:bg-white/10 border border-blue-100 dark:border-white/10 text-blue-600 dark:text-blue-200"
                     }`}
                   >
@@ -623,7 +202,7 @@ export function ExperienceSection({
             {experiences.length > limit && (
               <button
                 onClick={onSeeAll}
-                className="group shrink-0 w-56 lg:w-full inline-flex items-center justify-center gap-2 px-4 py-3 rounded-2xl border-2 border-dashed border-blue-200 dark:border-blue-400/30 text-sm font-bold text-blue-700 dark:text-blue-200 hover:border-blue-400 hover:bg-white/60 dark:hover:bg-white/5 transition-colors cursor-pointer"
+                className="group shrink-0 w-48 sm:w-56 lg:w-full inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-2xl border-2 border-dashed border-blue-200 dark:border-blue-400/30 text-sm font-bold text-blue-700 dark:text-blue-200 hover:border-blue-400 hover:bg-white/60 dark:hover:bg-white/5 transition-colors cursor-pointer"
               >
                 {L(lang, `Lihat Semua (${experiences.length})`, `See All (${experiences.length})`)}
                 <ArrowRight className="w-4 h-4 group-hover:translate-x-1 transition-transform" />
@@ -643,11 +222,11 @@ export function ExperienceSection({
                 transition={{ duration: 0.3 }}
                 className={`relative ${GLASS} rounded-[1.75rem] bg-white/85 dark:bg-[#2a1d33]/85 overflow-hidden`}
               >
-                <div className={`relative px-6 md:px-8 pt-6 md:pt-8 pb-6 bg-gradient-to-br ${tone.fill} overflow-hidden`}>
+                <div className={`relative px-5 md:px-6 pt-5 md:pt-6 pb-5 bg-gradient-to-br ${tone.fill} overflow-hidden`}>
                   <SoftDecor />
                   <span
                     aria-hidden
-                    className="absolute -right-2 -bottom-6 text-[7rem] md:text-[9rem] leading-none font-black text-white/80 dark:text-white/5 pointer-events-none select-none"
+                    className="absolute -right-2 -bottom-5 text-[5rem] md:text-[6.5rem] leading-none font-black text-white/80 dark:text-white/5 pointer-events-none select-none"
                   >
                     {String(idx + 1).padStart(2, "0")}
                   </span>
@@ -663,7 +242,7 @@ export function ExperienceSection({
                     )}
                   </div>
                   <div className="relative flex items-center gap-4">
-                    <div className="w-14 h-14 md:w-16 md:h-16 rounded-2xl bg-white dark:bg-[#2a1d33] border border-white dark:border-white/10 shadow-md shadow-blue-200/50 dark:shadow-none text-blue-600 dark:text-blue-200 flex items-center justify-center overflow-hidden shrink-0 rotate-[-4deg]">
+                    <div className="w-12 h-12 md:w-14 md:h-14 rounded-2xl bg-white dark:bg-[#2a1d33] border border-white dark:border-white/10 shadow-md shadow-blue-200/50 dark:shadow-none text-blue-600 dark:text-blue-200 flex items-center justify-center overflow-hidden shrink-0 rotate-[-4deg]">
                       {exp.imageUrl ? (
                         <img src={convertDriveToDirectImage(exp.imageUrl)} alt={exp.company} className="w-full h-full object-contain" />
                       ) : (
@@ -671,13 +250,13 @@ export function ExperienceSection({
                       )}
                     </div>
                     <div className="min-w-0">
-                      <h3 className="text-2xl md:text-4xl font-black tracking-tight text-slate-800 dark:text-white leading-none">{exp.role}</h3>
+                      <h3 className="text-xl md:text-2xl lg:text-3xl font-black tracking-tight text-slate-800 dark:text-white leading-tight">{exp.role}</h3>
                       <p className={`mt-1.5 text-sm md:text-base font-bold ${tone.text}`}>{exp.company}</p>
                     </div>
                   </div>
                 </div>
 
-                <div className="p-6 md:p-8">
+                <div className="p-5 md:p-6">
                   <p className="text-[11px] font-black tracking-[0.2em] text-slate-400 mb-2">{L(lang, "TENTANG PERAN", "ABOUT THE ROLE")}</p>
                   <p className="text-sm md:text-base text-slate-600 dark:text-slate-300 leading-relaxed whitespace-pre-line min-h-[4.5rem]">
                     {tv(exp.description, lang) || "—"}
@@ -723,7 +302,7 @@ function ProjectVisual({ project }: { project: Project }) {
   const [broken, setBroken] = useState(false);
   if (!project.imageUrl || broken) {
     return (
-      <span className="relative w-24 h-24 md:w-28 md:h-28 rounded-2xl bg-white dark:bg-[#2a1d33] border border-white dark:border-white/10 shadow-lg shadow-blue-200/50 dark:shadow-none rotate-[-4deg] flex items-center justify-center">
+      <span className="relative w-20 h-20 md:w-24 md:h-24 rounded-2xl bg-white dark:bg-[#2a1d33] border border-white dark:border-white/10 shadow-lg shadow-blue-200/50 dark:shadow-none rotate-[-4deg] flex items-center justify-center">
         <span className={`text-4xl md:text-5xl font-black ${GRADIENT_TEXT}`}>{project.title.slice(0, 2).toUpperCase()}</span>
       </span>
     );
@@ -776,16 +355,16 @@ export function ProjectsSection({
               <SoftDecor />
               <span
                 aria-hidden
-                className="absolute right-4 bottom-0 text-[7rem] md:text-[9rem] leading-[0.8] font-black text-white/80 dark:text-white/10 pointer-events-none"
+                className="absolute right-4 bottom-0 text-[5rem] md:text-[6.5rem] leading-[0.8] font-black text-white/80 dark:text-white/10 pointer-events-none"
               >
                 {String(i + 1).padStart(2, "0")}
               </span>
               <ProjectVisual project={p} />
             </div>
 
-            <div className="p-5 md:p-7 flex flex-col flex-1 min-h-0">
-              <h3 className="text-xl md:text-3xl font-black tracking-tight text-slate-800 dark:text-white mb-2">{p.title}</h3>
-              <p className="text-sm md:text-base text-slate-600 dark:text-slate-300 font-medium mb-4 line-clamp-3">{tv(p.description, lang)}</p>
+            <div className="p-4 md:p-5 flex flex-col flex-1 min-h-0">
+              <h3 className="text-lg md:text-2xl font-black tracking-tight text-slate-800 dark:text-white mb-1.5 line-clamp-1">{p.title}</h3>
+              <p className="text-sm text-slate-600 dark:text-slate-300 font-medium mb-3 line-clamp-2 md:line-clamp-3">{tv(p.description, lang)}</p>
               {p.skills && p.skills.length > 0 && (
                 <div className="flex flex-wrap gap-1.5 mb-4">
                   {p.skills.map((s, k) => (
@@ -806,7 +385,7 @@ export function ProjectsSection({
                     rel="noreferrer"
                     draggable={false}
                     onClick={(e) => e.stopPropagation()}
-                    className="inline-flex items-center gap-1.5 px-5 py-2.5 rounded-full bg-gradient-to-r from-blue-600 to-sky-600 text-white text-xs md:text-sm font-semibold shadow-md shadow-blue-500/30 transition-transform hover:scale-105"
+                    className="inline-flex items-center gap-1.5 px-4 py-2 rounded-full bg-gradient-to-r from-blue-600 to-sky-600 text-white text-xs font-semibold shadow-md shadow-blue-500/30 transition-transform hover:scale-105"
                   >
                     Live Demo <ArrowUpRight className="w-4 h-4" />
                   </a>
@@ -818,7 +397,7 @@ export function ProjectsSection({
                     rel="noreferrer"
                     draggable={false}
                     onClick={(e) => e.stopPropagation()}
-                    className="inline-flex items-center gap-1.5 px-5 py-2 rounded-full bg-white/80 dark:bg-transparent border-2 border-blue-300 dark:border-blue-400/50 text-blue-700 dark:text-blue-200 text-xs md:text-sm font-semibold transition-transform hover:scale-105"
+                    className="inline-flex items-center gap-1.5 px-4 py-1.5 rounded-full bg-white/80 dark:bg-transparent border-2 border-blue-300 dark:border-blue-400/50 text-blue-700 dark:text-blue-200 text-xs font-semibold transition-transform hover:scale-105"
                   >
                     <Github className="w-4 h-4" /> Source Code
                   </a>
@@ -845,14 +424,14 @@ export function ProjectsSection({
       ) : projects.length === 0 ? (
         <p className="text-center text-slate-500 dark:text-slate-400 py-20 font-medium">{L(lang, "Belum ada proyek.", "No projects yet.")}</p>
       ) : (
-        <div className="grid lg:grid-cols-12 gap-10 lg:gap-8 items-center">
+        <div className="grid lg:grid-cols-12 gap-8 lg:gap-6 items-center">
           {/* side panel: collage-style intro + counter */}
           <div className="lg:col-span-4 order-2 lg:order-1 flex flex-col gap-6">
-            <CollageCard tilt={-2} className="bg-gradient-to-br from-amber-100 via-yellow-50 to-white dark:from-amber-500/15 dark:to-[#2a1d33] p-6 pt-7">
+            <CollageCard tilt={-2} className="bg-gradient-to-br from-amber-100 via-yellow-50 to-white dark:from-amber-500/15 dark:to-[#2a1d33] p-5 pt-6">
               <span className="absolute -top-3.5 left-6 rotate-[-4deg] px-4 py-1 rounded-xl bg-gradient-to-r from-amber-200 to-yellow-100 border border-white text-amber-800 font-black tracking-[0.2em] text-[11px] uppercase shadow-md">
                 {L(lang, "Proyek", "Projects")}
               </span>
-              <p className={`text-6xl md:text-7xl font-black leading-none mt-2 pb-1 ${GRADIENT_TEXT}`}>{String(projects.length).padStart(2, "0")}</p>
+              <p className={`text-5xl md:text-6xl font-black leading-none mt-2 pb-1 ${GRADIENT_TEXT}`}>{String(projects.length).padStart(2, "0")}</p>
               <p className="mt-3 text-sm font-medium text-slate-600 dark:text-slate-300 leading-relaxed">
                 {L(
                   lang,
@@ -884,7 +463,7 @@ export function ProjectsSection({
           <div className="lg:col-span-8 order-1 lg:order-2 relative">
             <div aria-hidden className="absolute inset-4 md:inset-8 rounded-[2.5rem] bg-gradient-to-br from-sky-200/70 via-blue-100/50 to-amber-100/60 dark:from-sky-500/10 dark:via-blue-500/5 dark:to-transparent blur-[2px]" />
             <div aria-hidden className="absolute inset-10 md:inset-14 rounded-[2rem] opacity-40 dark:opacity-20 bg-[radial-gradient(circle,#c084fc_1.2px,transparent_1.6px)] [background-size:16px_16px]" />
-            <div className="relative w-full max-w-2xl mx-auto h-[70vh] min-h-[520px] md:min-h-[540px] max-h-[600px]">
+            <div className="relative w-full max-w-[22rem] sm:max-w-md md:max-w-lg mx-auto h-[62vh] min-h-[440px] max-h-[490px]">
               <Stack key={projects.map((p) => p.id).join()} cards={cards} randomRotation sensitivity={100} sendToBackOnClick />
             </div>
           </div>
@@ -902,7 +481,7 @@ export function CertificationsSection({ certifications, lang }: { certifications
   const loop = [...certifications, ...certifications, ...certifications, ...certifications];
 
   return (
-    <section id="certifications" className="relative w-full py-20 md:py-28 overflow-hidden">
+    <section id="certifications" className="relative w-full py-14 md:py-20 overflow-hidden">
       <style>{`
         @keyframes cert-marquee { from { transform: translateX(0); } to { transform: translateX(-50%); } }
         .cert-marquee { animation: cert-marquee ${Math.max(certifications.length * 15, 30)}s linear infinite; }
@@ -923,12 +502,12 @@ export function CertificationsSection({ certifications, lang }: { certifications
       >
         <div className="flex w-max cert-marquee">
           {loop.map((c, idx) => (
-            <div key={`${c.id}-${idx}`} className="w-[85vw] sm:w-[340px] px-3 shrink-0 py-4">
+            <div key={`${c.id}-${idx}`} className="w-[72vw] sm:w-[270px] px-2.5 shrink-0 py-3">
               <a
                 href={c.credentialUrl || undefined}
                 target={c.credentialUrl ? "_blank" : undefined}
                 rel={c.credentialUrl ? "noopener noreferrer" : undefined}
-                className={`${CARD} group h-full p-6 rounded-[2rem] flex flex-col hover:-translate-y-2 hover:border-blue-300 hover:shadow-xl hover:shadow-blue-200/50 transition-all duration-500 relative overflow-hidden`}
+                className={`${CARD} group h-full p-4 rounded-[1.25rem] flex flex-col hover:-translate-y-1.5 hover:border-blue-300 hover:shadow-xl hover:shadow-blue-200/50 transition-all duration-500 relative overflow-hidden`}
               >
                 <div className="w-full aspect-[4/3] rounded-xl overflow-hidden mb-6 border border-blue-100 dark:border-blue-500/20 bg-gradient-to-br from-blue-50 via-sky-50 to-cyan-50 dark:from-blue-500/10 dark:to-sky-500/5 flex items-center justify-center">
                   {c.imageUrl ? (
@@ -1009,7 +588,7 @@ export function ContactSection({
     "w-full px-4 py-3 rounded-2xl bg-white dark:bg-[#1e1424] border border-blue-100 dark:border-blue-500/20 text-sm text-slate-800 dark:text-slate-100 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-blue-300";
 
   return (
-    <section id="contact" className="relative w-full max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-28 md:py-40 overflow-hidden">
+    <section id="contact" className="relative w-full max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-20 md:py-28 overflow-hidden">
       <div
         aria-hidden
         className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 text-[28vw] md:text-[22vw] font-black text-blue-500/[0.06] dark:text-blue-300/[0.05] pointer-events-none select-none whitespace-nowrap"
@@ -1018,14 +597,14 @@ export function ContactSection({
       </div>
 
       <div className="relative z-10 flex flex-col items-center text-center">
-        <h2 className="text-[14vw] md:text-[9vw] xl:text-[8rem] font-black tracking-tighter leading-[0.85] mb-10 flex flex-col items-center">
+        <h2 className="text-[13vw] md:text-[7.5vw] xl:text-[6.5rem] font-black tracking-tighter leading-[0.85] mb-8 flex flex-col items-center">
           <span className={GRADIENT_TEXT}>{L(lang, "PUNYA", "HAVE A")}</span>
           <span className="bg-clip-text italic pr-2" style={OUTLINE}>
             {L(lang, "PROYEK", "PROJECT")}
           </span>
           <span className={GRADIENT_TEXT}>{L(lang, "BARU?", "IN MIND?")}</span>
         </h2>
-        <p className="text-base md:text-xl font-medium text-slate-600 dark:text-slate-300 mb-12 max-w-2xl leading-relaxed">
+        <p className="text-sm md:text-lg font-medium text-slate-600 dark:text-slate-300 mb-9 max-w-xl leading-relaxed">
           {L(
             lang,
             "Terbuka untuk kolaborasi, freelance, maupun peluang kerja. Mari wujudkan solusi digital yang berdampak bersama.",
@@ -1037,7 +616,7 @@ export function ContactSection({
           {profile.contactEmail && (
             <a
               href={`mailto:${profile.contactEmail}`}
-              className="group relative inline-flex items-center overflow-hidden rounded-full border-2 border-blue-400 px-9 py-4 md:px-12 md:py-5 text-lg md:text-xl font-black uppercase tracking-widest text-blue-700 dark:text-blue-200 transition-colors hover:text-white"
+              className="group relative inline-flex items-center overflow-hidden rounded-full border-2 border-blue-400 px-7 py-3 md:px-9 md:py-4 text-base md:text-lg font-black uppercase tracking-widest text-blue-700 dark:text-blue-200 transition-colors hover:text-white"
             >
               <span className="absolute inset-0 bg-gradient-to-r from-blue-600 to-sky-600 translate-y-[101%] transition-transform duration-300 ease-out group-hover:translate-y-0" />
               <span className="relative z-10 flex items-center">
@@ -1077,7 +656,7 @@ export function ContactSection({
             initial={{ opacity: 0, y: 20 }}
             animate={{ opacity: 1, y: 0 }}
             onSubmit={onSubmit}
-            className={`${CARD} w-full max-w-xl mt-10 p-6 md:p-8 text-left space-y-4`}
+            className={`${CARD} w-full max-w-xl mt-10 p-5 md:p-6 text-left space-y-4`}
           >
             <div className="grid sm:grid-cols-2 gap-4">
               <input className={input} placeholder={labels.name} value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} required />
