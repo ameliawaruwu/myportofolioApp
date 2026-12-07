@@ -20,8 +20,8 @@ export const AdminProfileTab: React.FC<AdminProfileTabProps> = ({
   t,
 }) => {
   return (
-    <div className="p-6 sm:p-8 rounded-3xl border border-slate-200/60 dark:border-zinc-900/60 bg-white dark:bg-zinc-900/40 space-y-8">
-      <div className="border-b border-slate-200 dark:border-zinc-800 pb-4">
+    <div className="p-6 sm:p-8 rounded-3xl border border-blue-100 dark:border-blue-500/20 bg-white dark:bg-[#2a1d33]/70 space-y-8">
+      <div className="border-b border-blue-100 dark:border-blue-500/20 pb-4">
         <h2 className="font-sans font-bold text-xl">{t.adminProfileTitle}</h2>
         <p className="text-xs text-slate-500 dark:text-zinc-400 mt-1">
           Kelola seluruh konten, identitas, foto, kontak, dan teks website Anda secara dinamis.
@@ -42,7 +42,7 @@ export const AdminProfileTab: React.FC<AdminProfileTabProps> = ({
                 required
                 value={profileForm.fullName}
                 onChange={(e) => setProfileForm({ ...profileForm, fullName: e.target.value })}
-                className="w-full px-4 py-2.5 rounded-2xl border border-slate-200 dark:border-zinc-800 bg-transparent text-sm"
+                className="w-full px-4 py-2.5 rounded-2xl border border-blue-100 dark:border-blue-500/20 bg-transparent text-sm focus:outline-none focus:border-blue-300 focus:ring-2 focus:ring-blue-200/60 dark:focus:border-blue-400/50 dark:focus:ring-blue-500/20"
                 placeholder="Amelia Waruwu"
               />
             </div>
@@ -59,7 +59,7 @@ export const AdminProfileTab: React.FC<AdminProfileTabProps> = ({
                 type="text"
                 value={profileForm.heroBadgeId}
                 onChange={(e) => setProfileForm({ ...profileForm, heroBadgeId: e.target.value })}
-                className="w-full px-4 py-2.5 rounded-2xl border border-slate-200 dark:border-zinc-800 bg-transparent text-sm"
+                className="w-full px-4 py-2.5 rounded-2xl border border-blue-100 dark:border-blue-500/20 bg-transparent text-sm focus:outline-none focus:border-blue-300 focus:ring-2 focus:ring-blue-200/60 dark:focus:border-blue-400/50 dark:focus:ring-blue-500/20"
                 placeholder="Tersedia untuk Kolaborasi"
               />
             </div>
@@ -71,18 +71,7 @@ export const AdminProfileTab: React.FC<AdminProfileTabProps> = ({
           <h3 className="text-xs font-bold uppercase tracking-wider text-blue-600 dark:text-sky-400 border-b border-blue-500/20 pb-2">
             2. Pengaturan Teks Hero Banner Utama
           </h3>
-          <div className="grid grid-cols-1 gap-4">
-            <div className="space-y-1">
-              <label className="text-xs font-bold text-slate-500">{t.placeholderTitleId}</label>
-              <input
-                type="text"
-                required
-                value={profileForm.heroTitleId}
-                onChange={(e) => setProfileForm({ ...profileForm, heroTitleId: e.target.value })}
-                className="w-full px-4 py-2.5 rounded-2xl border border-slate-200 dark:border-zinc-800 bg-transparent text-sm"
-              />
-            </div>
-          </div>
+          <p className="text-[11px] text-slate-400">Sapaan "Hi! Saya …" di Beranda diambil otomatis dari Nama Lengkap.</p>
           <div className="grid grid-cols-1 gap-4">
             <div className="space-y-1">
               <label className="text-xs font-bold text-slate-500">{t.placeholderSubId} (*Pisahkan dengan &*)</label>
@@ -91,7 +80,7 @@ export const AdminProfileTab: React.FC<AdminProfileTabProps> = ({
                 required
                 value={profileForm.heroSubtitleId}
                 onChange={(e) => setProfileForm({ ...profileForm, heroSubtitleId: e.target.value })}
-                className="w-full px-4 py-2.5 rounded-2xl border border-slate-200 dark:border-zinc-800 bg-transparent text-sm"
+                className="w-full px-4 py-2.5 rounded-2xl border border-blue-100 dark:border-blue-500/20 bg-transparent text-sm focus:outline-none focus:border-blue-300 focus:ring-2 focus:ring-blue-200/60 dark:focus:border-blue-400/50 dark:focus:ring-blue-500/20"
               />
             </div>
           </div>
@@ -104,24 +93,12 @@ export const AdminProfileTab: React.FC<AdminProfileTabProps> = ({
           </h3>
           <div className="grid grid-cols-1 gap-4">
             <div className="space-y-1">
-              <label className="text-xs font-bold text-slate-500">Judul Kartu Narasi</label>
-              <input
-                type="text"
-                value={profileForm.aboutCardTitleId}
-                onChange={(e) => setProfileForm({ ...profileForm, aboutCardTitleId: e.target.value })}
-                className="w-full px-4 py-2.5 rounded-2xl border border-slate-200 dark:border-zinc-800 bg-transparent text-sm"
-                placeholder="Narasi Amelia"
-              />
-            </div>
-          </div>
-          <div className="grid grid-cols-1 gap-4">
-            <div className="space-y-1">
               <label className="text-xs font-bold text-slate-500">Subjudul Kartu</label>
               <input
                 type="text"
                 value={profileForm.aboutCardSubtitleId}
                 onChange={(e) => setProfileForm({ ...profileForm, aboutCardSubtitleId: e.target.value })}
-                className="w-full px-4 py-2.5 rounded-2xl border border-slate-200 dark:border-zinc-800 bg-transparent text-sm"
+                className="w-full px-4 py-2.5 rounded-2xl border border-blue-100 dark:border-blue-500/20 bg-transparent text-sm focus:outline-none focus:border-blue-300 focus:ring-2 focus:ring-blue-200/60 dark:focus:border-blue-400/50 dark:focus:ring-blue-500/20"
                 placeholder="Full-Stack Engineer & Frontend Specialist"
               />
             </div>
@@ -134,7 +111,7 @@ export const AdminProfileTab: React.FC<AdminProfileTabProps> = ({
                 required
                 value={profileForm.aboutMeId}
                 onChange={(e) => setProfileForm({ ...profileForm, aboutMeId: e.target.value })}
-                className="w-full px-4 py-2.5 rounded-2xl border border-slate-200 dark:border-zinc-800 bg-transparent text-sm resize-none"
+                className="w-full px-4 py-2.5 rounded-2xl border border-blue-100 dark:border-blue-500/20 bg-transparent text-sm focus:outline-none focus:border-blue-300 focus:ring-2 focus:ring-blue-200/60 dark:focus:border-blue-400/50 dark:focus:ring-blue-500/20 resize-none"
               />
             </div>
           </div>
@@ -144,7 +121,7 @@ export const AdminProfileTab: React.FC<AdminProfileTabProps> = ({
               type="url"
               value={profileForm.cvUrl}
               onChange={(e) => setProfileForm({ ...profileForm, cvUrl: e.target.value })}
-              className="w-full px-4 py-2.5 rounded-2xl border border-slate-200 dark:border-zinc-800 bg-transparent text-sm"
+              className="w-full px-4 py-2.5 rounded-2xl border border-blue-100 dark:border-blue-500/20 bg-transparent text-sm focus:outline-none focus:border-blue-300 focus:ring-2 focus:ring-blue-200/60 dark:focus:border-blue-400/50 dark:focus:ring-blue-500/20"
               placeholder="https://drive.google.com/file/d/.../view?usp=sharing"
             />
           </div>
@@ -170,7 +147,7 @@ export const AdminProfileTab: React.FC<AdminProfileTabProps> = ({
                 type="email"
                 value={profileForm.contactEmail}
                 onChange={(e) => setProfileForm({ ...profileForm, contactEmail: e.target.value })}
-                className="w-full px-4 py-2.5 rounded-2xl border border-slate-200 dark:border-zinc-800 bg-transparent text-sm"
+                className="w-full px-4 py-2.5 rounded-2xl border border-blue-100 dark:border-blue-500/20 bg-transparent text-sm focus:outline-none focus:border-blue-300 focus:ring-2 focus:ring-blue-200/60 dark:focus:border-blue-400/50 dark:focus:ring-blue-500/20"
                 placeholder="nama@email.com"
               />
               <p className="text-[11px] text-slate-400">Ditampilkan sebagai tombol "Kirim Email".</p>
@@ -181,7 +158,7 @@ export const AdminProfileTab: React.FC<AdminProfileTabProps> = ({
                 type="text"
                 value={profileForm.contactInstagram}
                 onChange={(e) => setProfileForm({ ...profileForm, contactInstagram: e.target.value })}
-                className="w-full px-4 py-2.5 rounded-2xl border border-slate-200 dark:border-zinc-800 bg-transparent text-sm"
+                className="w-full px-4 py-2.5 rounded-2xl border border-blue-100 dark:border-blue-500/20 bg-transparent text-sm focus:outline-none focus:border-blue-300 focus:ring-2 focus:ring-blue-200/60 dark:focus:border-blue-400/50 dark:focus:ring-blue-500/20"
                 placeholder="@username atau https://instagram.com/username"
               />
               <p className="text-[11px] text-slate-400">Boleh isi username saja.</p>
@@ -192,7 +169,7 @@ export const AdminProfileTab: React.FC<AdminProfileTabProps> = ({
                 type="text"
                 value={profileForm.contactLinkedin}
                 onChange={(e) => setProfileForm({ ...profileForm, contactLinkedin: e.target.value })}
-                className="w-full px-4 py-2.5 rounded-2xl border border-slate-200 dark:border-zinc-800 bg-transparent text-sm"
+                className="w-full px-4 py-2.5 rounded-2xl border border-blue-100 dark:border-blue-500/20 bg-transparent text-sm focus:outline-none focus:border-blue-300 focus:ring-2 focus:ring-blue-200/60 dark:focus:border-blue-400/50 dark:focus:ring-blue-500/20"
                 placeholder="https://linkedin.com/in/username"
               />
               <p className="text-[11px] text-slate-400">Boleh isi username / link profil.</p>
@@ -203,7 +180,7 @@ export const AdminProfileTab: React.FC<AdminProfileTabProps> = ({
                 type="text"
                 value={profileForm.contactGithub}
                 onChange={(e) => setProfileForm({ ...profileForm, contactGithub: e.target.value })}
-                className="w-full px-4 py-2.5 rounded-2xl border border-slate-200 dark:border-zinc-800 bg-transparent text-sm"
+                className="w-full px-4 py-2.5 rounded-2xl border border-blue-100 dark:border-blue-500/20 bg-transparent text-sm focus:outline-none focus:border-blue-300 focus:ring-2 focus:ring-blue-200/60 dark:focus:border-blue-400/50 dark:focus:ring-blue-500/20"
                 placeholder="@username atau https://github.com/username"
               />
               <p className="text-[11px] text-slate-400">Boleh isi username saja.</p>
@@ -214,7 +191,7 @@ export const AdminProfileTab: React.FC<AdminProfileTabProps> = ({
                 type="text"
                 value={profileForm.contactWhatsapp}
                 onChange={(e) => setProfileForm({ ...profileForm, contactWhatsapp: e.target.value })}
-                className="w-full px-4 py-2.5 rounded-2xl border border-slate-200 dark:border-zinc-800 bg-transparent text-sm"
+                className="w-full px-4 py-2.5 rounded-2xl border border-blue-100 dark:border-blue-500/20 bg-transparent text-sm focus:outline-none focus:border-blue-300 focus:ring-2 focus:ring-blue-200/60 dark:focus:border-blue-400/50 dark:focus:ring-blue-500/20"
                 placeholder="6281234567890"
               />
               <p className="text-[11px] text-slate-400">Nomor dengan kode negara, atau link wa.me.</p>
@@ -234,7 +211,7 @@ export const AdminProfileTab: React.FC<AdminProfileTabProps> = ({
                 type="text"
                 value={profileForm.languagesId}
                 onChange={(e) => setProfileForm({ ...profileForm, languagesId: e.target.value })}
-                className="w-full px-4 py-2.5 rounded-2xl border border-slate-200 dark:border-zinc-800 bg-transparent text-sm"
+                className="w-full px-4 py-2.5 rounded-2xl border border-blue-100 dark:border-blue-500/20 bg-transparent text-sm focus:outline-none focus:border-blue-300 focus:ring-2 focus:ring-blue-200/60 dark:focus:border-blue-400/50 dark:focus:ring-blue-500/20"
                 placeholder="Indonesia, Inggris"
               />
             </div>
@@ -254,7 +231,7 @@ export const AdminProfileTab: React.FC<AdminProfileTabProps> = ({
                 type="text"
                 value={profileForm.footerQuoteId}
                 onChange={(e) => setProfileForm({ ...profileForm, footerQuoteId: e.target.value })}
-                className="w-full px-4 py-2.5 rounded-2xl border border-slate-200 dark:border-zinc-800 bg-transparent text-sm"
+                className="w-full px-4 py-2.5 rounded-2xl border border-blue-100 dark:border-blue-500/20 bg-transparent text-sm focus:outline-none focus:border-blue-300 focus:ring-2 focus:ring-blue-200/60 dark:focus:border-blue-400/50 dark:focus:ring-blue-500/20"
                 placeholder="Berkomitmen pada arsitektur bersih berkinerja tinggi"
               />
             </div>
@@ -274,7 +251,7 @@ export const AdminProfileTab: React.FC<AdminProfileTabProps> = ({
           <button
             type="submit"
             disabled={cmsSubmitting}
-            className="px-8 py-3 rounded-2xl bg-blue-600 hover:bg-blue-700 text-white text-xs sm:text-sm font-semibold shadow-lg shadow-blue-600/25 transition-all cursor-pointer flex items-center gap-2"
+            className="px-8 py-3 rounded-2xl bg-gradient-to-r from-blue-600 to-sky-600 hover:brightness-105 shadow-md shadow-blue-500/25 text-white text-xs sm:text-sm font-semibold shadow-lg shadow-blue-600/25 transition-all cursor-pointer flex items-center gap-2"
           >
             {cmsSubmitting ? (
               <>

@@ -55,6 +55,20 @@
   --color-cyan-800: #c9874c;
   --color-cyan-900: #4d3420;
   --color-cyan-950: #2e2014;
+
+  /* zinc -> plum neutrals so dark-mode greys (admin CMS, dialogs, skeletons)
+     match the Beranda plum cards (#2a1d33) and page background (#1e1424). */
+  --color-zinc-50: #faf5f9;
+  --color-zinc-100: #f3e8f0;
+  --color-zinc-200: #e6d5e1;
+  --color-zinc-300: #d0bacb;
+  --color-zinc-400: #b49cb0;
+  --color-zinc-500: #917a8e;
+  --color-zinc-600: #6e5a6c;
+  --color-zinc-700: #514055;
+  --color-zinc-800: #3d2d45;
+  --color-zinc-900: #2a1d33;
+  --color-zinc-950: #1e1424;
 }
 
 /* ----------------------------------------------------

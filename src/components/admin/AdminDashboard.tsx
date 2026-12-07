@@ -1,5 +1,5 @@
 import React from "react";
-import { Sliders, FolderGit2, Cpu, Briefcase, Award, Inbox, LayoutGrid } from "lucide-react";
+import { Sliders, FolderGit2, Cpu, Briefcase, GraduationCap, Award, Inbox, LayoutGrid } from "lucide-react";
 import { Profile, Project, Skill, Education, Experience, Certification, ContactMessage, CustomSection } from "../../types";
 import { AdminCustomSectionsTab } from "./AdminCustomSectionsTab";
 import { AdminProfileTab } from "./AdminProfileTab";
@@ -27,7 +27,7 @@ interface AdminDashboardProps {
   contacts: ContactMessage[];
   customSections: CustomSection[];
   lang: "id" | "en";
-  openCmsModal: (type: "add" | "edit", tab: "projects" | "skills" | "timeline" | "certs", entity?: any) => void;
+  openCmsModal: (type: "add" | "edit", tab: "projects" | "skills" | "experience" | "education" | "certs", entity?: any) => void;
   handleDelete: (id: string, type: "project" | "skill" | "education" | "experience" | "cert" | "contact") => void;
   t: any;
 }
@@ -56,7 +56,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
 }) => {
   return (
     <main className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10 space-y-10">
-      <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 border-b border-slate-200 dark:border-zinc-900 pb-6">
+      <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 border-b border-blue-100 dark:border-blue-500/20 pb-6">
         <div className="space-y-1">
           <h1 className="font-sans font-extrabold text-3xl tracking-tight">
             {t.adminTitle}
@@ -74,7 +74,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
 
       <div className="grid grid-cols-1 lg:grid-cols-4 gap-8">
         {/* Sidebar CMS tab navigation */}
-        <div className="flex flex-col gap-1.5 lg:border-r border-slate-200 dark:border-zinc-900 lg:pr-6 h-fit lg:sticky lg:top-28 lg:self-start lg:max-h-[calc(100vh-8rem)] lg:overflow-y-auto">
+        <div className="flex flex-col gap-1.5 lg:border-r border-blue-100 dark:border-blue-500/20 lg:pr-6 h-fit lg:sticky lg:top-28 lg:self-start lg:max-h-[calc(100vh-8rem)] lg:overflow-y-auto">
           {/* Profile Settings */}
           <button
             onClick={() => {
@@ -83,8 +83,8 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
             }}
             className={`w-full px-4 py-3 rounded-2xl text-left text-sm font-semibold flex items-center gap-3 transition-colors ${
               adminTab === "profile"
-                ? "bg-blue-600 text-white"
-                : "hover:bg-slate-100 dark:hover:bg-zinc-900 text-slate-600 dark:text-zinc-400"
+                ? "bg-gradient-to-r from-blue-600 to-sky-600 text-white shadow-md shadow-blue-500/25"
+                : "hover:bg-blue-50 dark:hover:bg-blue-500/10 text-slate-600 dark:text-zinc-400"
             }`}
             id="tabProfileBtn"
           >
@@ -97,8 +97,8 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
             onClick={() => setAdminTab("projects")}
             className={`w-full px-4 py-3 rounded-2xl text-left text-sm font-semibold flex items-center gap-3 transition-colors ${
               adminTab === "projects"
-                ? "bg-blue-600 text-white"
-                : "hover:bg-slate-100 dark:hover:bg-zinc-900 text-slate-600 dark:text-zinc-400"
+                ? "bg-gradient-to-r from-blue-600 to-sky-600 text-white shadow-md shadow-blue-500/25"
+                : "hover:bg-blue-50 dark:hover:bg-blue-500/10 text-slate-600 dark:text-zinc-400"
             }`}
             id="tabProjectsBtn"
           >
@@ -111,8 +111,8 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
             onClick={() => setAdminTab("skills")}
             className={`w-full px-4 py-3 rounded-2xl text-left text-sm font-semibold flex items-center gap-3 transition-colors ${
               adminTab === "skills"
-                ? "bg-blue-600 text-white"
-                : "hover:bg-slate-100 dark:hover:bg-zinc-900 text-slate-600 dark:text-zinc-400"
+                ? "bg-gradient-to-r from-blue-600 to-sky-600 text-white shadow-md shadow-blue-500/25"
+                : "hover:bg-blue-50 dark:hover:bg-blue-500/10 text-slate-600 dark:text-zinc-400"
             }`}
             id="tabSkillsBtn"
           >
@@ -120,18 +120,32 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
             <span>{t.adminSkillsTitle}</span>
           </button>
 
-          {/* Timeline */}
+          {/* Work experience */}
           <button
-            onClick={() => setAdminTab("timeline")}
+            onClick={() => setAdminTab("experience")}
             className={`w-full px-4 py-3 rounded-2xl text-left text-sm font-semibold flex items-center gap-3 transition-colors ${
-              adminTab === "timeline"
-                ? "bg-blue-600 text-white"
-                : "hover:bg-slate-100 dark:hover:bg-zinc-900 text-slate-600 dark:text-zinc-400"
+              adminTab === "experience"
+                ? "bg-gradient-to-r from-blue-600 to-sky-600 text-white shadow-md shadow-blue-500/25"
+                : "hover:bg-blue-50 dark:hover:bg-blue-500/10 text-slate-600 dark:text-zinc-400"
             }`}
-            id="tabTimelineBtn"
+            id="tabExperienceBtn"
           >
             <Briefcase size={16} />
-            <span>Resume & Timeline</span>
+            <span>{t.adminExpTitle}</span>
+          </button>
+
+          {/* Education */}
+          <button
+            onClick={() => setAdminTab("education")}
+            className={`w-full px-4 py-3 rounded-2xl text-left text-sm font-semibold flex items-center gap-3 transition-colors ${
+              adminTab === "education"
+                ? "bg-gradient-to-r from-blue-600 to-sky-600 text-white shadow-md shadow-blue-500/25"
+                : "hover:bg-blue-50 dark:hover:bg-blue-500/10 text-slate-600 dark:text-zinc-400"
+            }`}
+            id="tabEducationBtn"
+          >
+            <GraduationCap size={16} />
+            <span>{t.adminEduTitle}</span>
           </button>
 
           {/* Certifications */}
@@ -139,8 +153,8 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
             onClick={() => setAdminTab("certs")}
             className={`w-full px-4 py-3 rounded-2xl text-left text-sm font-semibold flex items-center gap-3 transition-colors ${
               adminTab === "certs"
-                ? "bg-blue-600 text-white"
-                : "hover:bg-slate-100 dark:hover:bg-zinc-900 text-slate-600 dark:text-zinc-400"
+                ? "bg-gradient-to-r from-blue-600 to-sky-600 text-white shadow-md shadow-blue-500/25"
+                : "hover:bg-blue-50 dark:hover:bg-blue-500/10 text-slate-600 dark:text-zinc-400"
             }`}
             id="tabCertsBtn"
           >
@@ -153,8 +167,8 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
             onClick={() => setAdminTab("sections")}
             className={`w-full px-4 py-3 rounded-2xl text-left text-sm font-semibold flex items-center gap-3 transition-colors ${
               adminTab === "sections"
-                ? "bg-blue-600 text-white"
-                : "hover:bg-slate-100 dark:hover:bg-zinc-900 text-slate-600 dark:text-zinc-400"
+                ? "bg-gradient-to-r from-blue-600 to-sky-600 text-white shadow-md shadow-blue-500/25"
+                : "hover:bg-blue-50 dark:hover:bg-blue-500/10 text-slate-600 dark:text-zinc-400"
             }`}
             id="tabSectionsBtn"
           >
@@ -167,8 +181,8 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
             onClick={() => setAdminTab("inbox")}
             className={`w-full px-4 py-3 rounded-2xl text-left text-sm font-semibold flex items-center gap-3 transition-colors relative ${
               adminTab === "inbox"
-                ? "bg-blue-600 text-white"
-                : "hover:bg-slate-100 dark:hover:bg-zinc-900 text-slate-600 dark:text-zinc-400"
+                ? "bg-gradient-to-r from-blue-600 to-sky-600 text-white shadow-md shadow-blue-500/25"
+                : "hover:bg-blue-50 dark:hover:bg-blue-500/10 text-slate-600 dark:text-zinc-400"
             }`}
             id="tabInboxBtn"
           >
@@ -213,8 +227,9 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
             />
           )}
 
-          {adminTab === "timeline" && (
+          {(adminTab === "experience" || adminTab === "education") && (
             <AdminTimelineTab
+              section={adminTab}
               experiences={experiences}
               educations={educations}
               openCmsModal={openCmsModal}

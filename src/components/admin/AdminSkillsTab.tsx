@@ -6,7 +6,7 @@ import { getSkillIconUrl } from "../AboutPhotoCarousel";
 
 interface AdminSkillsTabProps {
   skills: Skill[];
-  openCmsModal: (type: "add" | "edit", tab: "projects" | "skills" | "timeline" | "certs", entity?: any) => void;
+  openCmsModal: (type: "add" | "edit", tab: "projects" | "skills" | "experience" | "education" | "certs", entity?: any) => void;
   handleDelete: (id: string, type: "project" | "skill" | "education" | "experience" | "cert" | "contact") => void;
   t: any;
 }
@@ -23,7 +23,7 @@ export const AdminSkillsTab: React.FC<AdminSkillsTabProps> = ({
         <h2 className="font-sans font-bold text-lg">{t.adminSkillsTitle}</h2>
         <button
           onClick={() => openCmsModal("add", "skills")}
-          className="px-4 py-2 rounded-2xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-semibold flex items-center gap-1.5"
+          className="px-4 py-2 rounded-2xl bg-gradient-to-r from-blue-600 to-sky-600 hover:brightness-105 shadow-md shadow-blue-500/25 text-white text-xs font-semibold flex items-center gap-1.5"
           id="addSkillBtn"
         >
           <Plus size={14} />
@@ -31,16 +31,16 @@ export const AdminSkillsTab: React.FC<AdminSkillsTabProps> = ({
         </button>
       </div>
 
-      <div className="overflow-x-auto border border-slate-200 dark:border-zinc-800 rounded-3xl">
+      <div className="overflow-x-auto border border-blue-100 dark:border-blue-500/20 rounded-3xl">
         <table className="w-full text-left border-collapse text-xs">
           <thead>
-            <tr className="bg-slate-100 dark:bg-zinc-900 text-slate-500 uppercase tracking-wider font-semibold border-b border-slate-200 dark:border-zinc-800">
+            <tr className="bg-blue-50 dark:bg-[#2a1d33] text-slate-500 uppercase tracking-wider font-semibold border-b border-blue-100 dark:border-blue-500/20">
               <th className="px-6 py-3.5">Name</th>
               <th className="px-6 py-3.5">Category</th>
               <th className="px-6 py-3.5 text-center">{t.actions}</th>
             </tr>
           </thead>
-          <tbody className="divide-y divide-slate-200 dark:divide-zinc-800">
+          <tbody className="divide-y divide-blue-100 dark:divide-blue-500/15">
             {skills.length === 0 ? (
               <tr>
                 <td colSpan={3} className="px-6 py-10 text-center text-slate-500">{t.noData}</td>
@@ -49,7 +49,7 @@ export const AdminSkillsTab: React.FC<AdminSkillsTabProps> = ({
               skills.map((sk) => {
                 const icon = getSkillIconUrl(sk);
                 return (
-                  <tr key={sk.id} className={`hover:bg-slate-50/50 dark:hover:bg-zinc-900/20 ${isShown(sk) ? "" : "opacity-50"}`}>
+                  <tr key={sk.id} className={`hover:bg-blue-50/50 dark:hover:bg-blue-500/5 ${isShown(sk) ? "" : "opacity-50"}`}>
                     <td className="px-6 py-3 font-semibold flex items-center gap-2.5">
                       {icon && (
                         <img
@@ -73,7 +73,7 @@ export const AdminSkillsTab: React.FC<AdminSkillsTabProps> = ({
                         <MetaControls collection="skills" items={skills} item={sk} />
                         <button
                           onClick={() => openCmsModal("edit", "skills", sk)}
-                          className="p-1.5 rounded-lg hover:bg-slate-100 dark:hover:bg-zinc-800 text-blue-600 dark:text-blue-400"
+                          className="p-1.5 rounded-lg hover:bg-blue-50 dark:hover:bg-blue-500/10 text-blue-600 dark:text-blue-400"
                         >
                           <Edit3 size={14} />
                         </button>

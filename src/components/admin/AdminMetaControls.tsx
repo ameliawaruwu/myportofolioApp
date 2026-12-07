@@ -1,4 +1,5 @@
 import React, { useState } from "react";
+import { noticeDialog } from "../ConfirmDialog";
 import { ArrowDown, ArrowUp, Eye, EyeOff } from "lucide-react";
 import { api, MetaCollection } from "../../lib/api";
 import { CmsMeta } from "../../types";
@@ -36,7 +37,7 @@ export function MetaControls<T extends CmsMeta & { id: string }>({ collection, i
       await fn();
       notifyCmsChanged();
     } catch (err: any) {
-      alert(err.message || "Gagal menyimpan perubahan");
+      noticeDialog("Gagal menyimpan perubahan", err.message);
     } finally {
       setBusy(false);
     }

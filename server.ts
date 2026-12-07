@@ -391,6 +391,24 @@ async function startServer() {
     }
   });
 
+  /** Screenshot list for a project: image URLs only (CDN or /uploads), at most 12. */
+  const parseGallery = (raw: unknown): string[] => {
+    let list: unknown = raw;
+    if (typeof raw === "string") {
+      try {
+        list = JSON.parse(raw);
+      } catch {
+        list = raw.split("\n");
+      }
+    }
+    if (!Array.isArray(list)) return [];
+    return list
+      .filter((u): u is string => typeof u === "string")
+      .map((u) => u.trim())
+      .filter((u) => /^(https?:\/\/|\/uploads\/)/i.test(u) && u.length <= 2048)
+      .slice(0, 12);
+  };
+
   // POST Project with Multer or JSON Image Url
   app.post(
     "/api/projects",
@@ -438,6 +456,7 @@ async function startServer() {
           title,
           description,
           imageUrl,
+          gallery: parseGallery(req.body.gallery),
           demoUrl: demoUrl || "",
           repoUrl: repoUrl || "",
           skills: parsedSkills,
@@ -500,6 +519,9 @@ async function startServer() {
           repoUrl: repoUrl || "",
           skills: parsedSkills,
         };
+        if (req.body.gallery !== undefined) {
+          updated.gallery = parseGallery(req.body.gallery);
+        }
         if (imageUrl) {
           updated.imageUrl = imageUrl;
         }
@@ -587,9 +609,15 @@ async function startServer() {
   });
 
   // CRUD Educations
+  // GPA is free text such as "3.85 / 4.00"; keep it short and drop it when blank.
+  const cleanGpa = (v: unknown) => {
+    const s = typeof v === "string" ? v.trim().slice(0, 20) : "";
+    return s || undefined;
+  };
+
   app.post("/api/educations", authenticateJWT, async (req: AuthenticatedRequest, res: Response) => {
     try {
-      const { institution, degree, startYear, endYear } = req.body;
+      const { institution, degree, startYear, endYear, gpa } = req.body;
       if (!institution || !degree || !startYear) {
         res.status(400).json({ error: "Institution, degree, and startYear are required" });
         return;
@@ -601,6 +629,7 @@ async function startServer() {
         degree,
         startYear: Number(startYear),
         endYear: endYear ? Number(endYear) : null,
+        gpa: cleanGpa(gpa),
       };
       data.educations.push(newEdu);
       await saveDB(data);
@@ -613,7 +642,7 @@ async function startServer() {
   app.put("/api/educations/:id", authenticateJWT, async (req: AuthenticatedRequest, res: Response) => {
     try {
       const { id } = req.params;
-      const { institution, degree, startYear, endYear } = req.body;
+      const { institution, degree, startYear, endYear, gpa } = req.body;
       const data = await loadDB();
       const idx = data.educations.findIndex((e: any) => e.id === id);
       if (idx === -1) {
@@ -627,6 +656,7 @@ async function startServer() {
         degree,
         startYear: Number(startYear),
         endYear: endYear ? Number(endYear) : null,
+        gpa: cleanGpa(gpa),
       };
       await saveDB(data);
       res.json(data.educations[idx]);

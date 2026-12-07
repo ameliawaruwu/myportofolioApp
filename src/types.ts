@@ -45,6 +45,7 @@ export interface Project extends CmsMeta {
   title: string;
   description: MultilingualText;
   imageUrl: string;
+  gallery?: string[]; // Extra page screenshots shown on the showcase + detail page
   demoUrl: string | null;
   repoUrl: string | null;
   skills: string[]; // List of Skill names or IDs

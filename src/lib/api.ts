@@ -283,6 +283,7 @@ export const api = {
       formData.append("demoUrl", proj.demoUrl || "");
       formData.append("repoUrl", proj.repoUrl || "");
       formData.append("skills", JSON.stringify(proj.skills));
+      formData.append("gallery", JSON.stringify(proj.gallery || []));
       formData.append("image", file);
 
       const token = localStorage.getItem("amel_portfolio_token");
@@ -315,6 +316,7 @@ export const api = {
       formData.append("demoUrl", proj.demoUrl || "");
       formData.append("repoUrl", proj.repoUrl || "");
       formData.append("skills", JSON.stringify(proj.skills));
+      formData.append("gallery", JSON.stringify(proj.gallery || []));
       formData.append("imageUrl", proj.imageUrl);
       formData.append("image", file);
 

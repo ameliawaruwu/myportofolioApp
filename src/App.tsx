@@ -77,19 +77,23 @@ const detailPages = () => import("./components/landing/DetailPages");
 const SkillsPage = lazy(() => detailPages().then((m) => ({ default: m.SkillsPage })));
 const CertificationsPage = lazy(() => detailPages().then((m) => ({ default: m.CertificationsPage })));
 const EducationPage = lazy(() => detailPages().then((m) => ({ default: m.EducationPage })));
+const ProjectDetailPage = lazy(() => detailPages().then((m) => ({ default: m.ProjectDetailPage })));
 const ExperienceCard = lazy(() => detailPages().then((m) => ({ default: m.ExperienceCard })));
+import { ConfirmDialogHost, confirmDelete, noticeDialog, successAlert } from "./components/ConfirmDialog";
 const AdminDashboard = lazy(() => import("./components/admin/AdminDashboard").then((m) => ({ default: m.AdminDashboard })));
 const CmsModal = lazy(() => import("./components/admin/CmsModal").then((m) => ({ default: m.CmsModal })));
 
-type AdminTab = "profile" | "projects" | "skills" | "timeline" | "certs" | "sections" | "inbox";
-const ADMIN_TABS: AdminTab[] = ["profile", "projects", "skills", "timeline", "certs", "sections", "inbox"];
+type AdminTab = "profile" | "projects" | "skills" | "experience" | "education" | "certs" | "sections" | "inbox";
+const ADMIN_TABS: AdminTab[] = ["profile", "projects", "skills", "experience", "education", "certs", "sections", "inbox"];
 
 /** Reads "/xadmin" or "/xadmin/panel/<tab>" from the address bar. */
 const parseAdminPath = (): { wantsAdmin: boolean; tab: AdminTab | null } => {
   const path = window.location.pathname.replace(/\/+$/, "");
   const m = path.match(/^\/xadmin(?:\/panel(?:\/([a-z]+))?)?$/);
   if (!m) return { wantsAdmin: false, tab: null };
-  const tab = m[1] && (ADMIN_TABS as string[]).includes(m[1]) ? (m[1] as AdminTab) : null;
+  // Old bookmarks: the combined "timeline" tab is now "experience".
+  const name = m[1] === "timeline" ? "experience" : m[1];
+  const tab = name && (ADMIN_TABS as string[]).includes(name) ? (name as AdminTab) : null;
   return { wantsAdmin: true, tab };
 };
 
@@ -110,8 +114,32 @@ const parseDetailPath = (): DetailView | null => {
   return hit || null;
 };
 
+/** Reads a single project page ("/projects/<id>") from the address bar. */
+const parseProjectId = (): string | null => {
+  const m = window.location.pathname.replace(/\/+$/, "").match(/^\/projects\/([^/]+)$/i);
+  return m ? decodeURIComponent(m[1]) : null;
+};
+
+/** Which public page the current address points at. */
+const publicViewFromPath = () => (parseProjectId() ? "project" : parseDetailPath() || "public") as "project" | DetailView | "public";
+
 /** Placeholder that keeps some height while a lazy section downloads. */
 const SectionFallback = () => <div className="min-h-[40vh]" aria-hidden />;
+
+/** Shown at /projects/<id> when that project no longer exists. */
+const ProjectNotFound = ({ lang, onAll }: { lang: "id" | "en"; onAll: () => void }) => (
+  <main className="max-w-xl mx-auto px-4 py-24 text-center space-y-5">
+    <p className="text-lg font-bold text-slate-600 dark:text-zinc-300">
+      {lang === "id" ? "Proyek ini tidak ditemukan." : "This project could not be found."}
+    </p>
+    <button
+      onClick={onAll}
+      className="px-6 py-3 rounded-full bg-gradient-to-r from-blue-600 to-sky-600 text-white text-sm font-semibold shadow-md cursor-pointer"
+    >
+      {lang === "id" ? "Lihat Semua Proyek" : "See All Projects"}
+    </button>
+  </main>
+);
 
 /* Continuous A-W Wave Logo (Reference geometric wave stroke with blue crossbar and dot) */
 const AWLogo = ({ className = "w-8 h-8" }: { className?: string }) => (
@@ -474,7 +502,8 @@ export default function App() {
   });
 
   // Active view: 'public' | 'projects' | 'experiences' | 'login' | 'admin'
-  const [view, setView] = useState<"public" | "projects" | "experiences" | "skills" | "certifications" | "education" | "login" | "admin">("public");
+  const [view, setView] = useState<"public" | "projects" | "project" | "experiences" | "skills" | "certifications" | "education" | "login" | "admin">("public");
+  const [projectId, setProjectId] = useState<string | null>(() => parseProjectId());
   const [activeSection, setActiveSection] = useState("home");
 
 
@@ -623,7 +652,7 @@ export default function App() {
   const [loginLoading, setLoginLoading] = useState(false);
   const [loginError, setLoginError] = useState("");
 
-  // Admin CMS panel active tab: 'profile' | 'projects' | 'skills' | 'timeline' | 'certs' | 'inbox'
+  // Admin CMS panel active tab: see ADMIN_TABS
   const [adminTab, setAdminTab] = useState<AdminTab>(() => parseAdminPath().tab || "profile");
 
   // CMS Form States (modal/add/edit states)
@@ -640,13 +669,14 @@ export default function App() {
     demoUrl: string;
     repoUrl: string;
     skills: string[];
-  }>({ title: "", descId: "", descEn: "", imageUrl: "", demoUrl: "", repoUrl: "", skills: [] });
+    gallery: string[];
+  }>({ title: "", descId: "", descEn: "", imageUrl: "", demoUrl: "", repoUrl: "", skills: [], gallery: [] });
 
   const [projectFile, setProjectFile] = useState<File | null>(null);
   const [skillFile, setSkillFile] = useState<File | null>(null);
 
   const [skillForm, setSkillForm] = useState({ name: "", category: "Frontend", iconUrl: "" });
-  const [eduForm, setEduForm] = useState({ institution: "", degree: "", startYear: "", endYear: "" });
+  const [eduForm, setEduForm] = useState({ institution: "", degree: "", startYear: "", endYear: "", gpa: "" });
   const [expForm, setExpForm] = useState({
     company: "",
     role: "",
@@ -702,12 +732,12 @@ export default function App() {
           setView("admin");
           fetchAdminData();
         } else {
-          setView(wantsAdmin ? "login" : parseDetailPath() || "public");
+          setView(wantsAdmin ? "login" : publicViewFromPath());
         }
         done();
       });
     } else {
-      setView(wantsAdmin ? "login" : parseDetailPath() || "public");
+      setView(wantsAdmin ? "login" : publicViewFromPath());
       done();
     }
     return () => {
@@ -720,7 +750,8 @@ export default function App() {
   const firstRouteSyncRef = useRef(true);
   useEffect(() => {
     if (!routeReady) return;
-    const detailPath = DETAIL_PATHS[view as DetailView];
+    const detailPath =
+      view === "project" && projectId ? `/projects/${encodeURIComponent(projectId)}` : DETAIL_PATHS[view as DetailView];
     const target =
       view === "admin" ? `/xadmin/panel/${adminTab}` : view === "login" ? "/xadmin" : detailPath || "/";
     const current = window.location.pathname.replace(/\/+$/, "") || "/";
@@ -729,16 +760,17 @@ export default function App() {
     firstRouteSyncRef.current = false;
     // Section anchors (#contact) only mean something on the landing page.
     if (current !== target) window.history[method](null, "", target + (detailPath ? "" : window.location.hash));
-  }, [routeReady, view, adminTab]);
+  }, [routeReady, view, adminTab, projectId]);
 
   // Back/forward buttons
   useEffect(() => {
     const onPop = () => {
       const { wantsAdmin, tab } = parseAdminPath();
       if (!wantsAdmin) {
-        const detail = parseDetailPath();
-        setView(detail || "public");
-        if (detail) window.scrollTo({ top: 0 });
+        const next = publicViewFromPath();
+        setProjectId(parseProjectId());
+        setView(next);
+        if (next !== "public") window.scrollTo({ top: 0 });
         return;
       }
       if (api.isAuthenticated()) {
@@ -758,6 +790,8 @@ export default function App() {
     document.title =
       view === "admin" || view === "login"
         ? `Admin · ${name}`
+        : view === "project"
+          ? `${projects.find((p) => p.id === projectId)?.title?.trim() || (lang === "id" ? "Proyek" : "Project")} · ${name}`
         : view === "projects"
           ? `${lang === "id" ? "Proyek" : "Projects"} · ${name}`
           : view === "experiences"
@@ -769,7 +803,7 @@ export default function App() {
                 : view === "education"
                   ? `${lang === "id" ? "Pendidikan" : "Education"} · ${name}`
             : `${name} · Portfolio`;
-  }, [profile.fullName, view, lang]);
+  }, [profile.fullName, view, lang, projectId, projects]);
 
   // Intro splash: once per browser session, never on the admin routes
   const [showLoader, setShowLoader] = useState(() => {
@@ -995,9 +1029,10 @@ export default function App() {
           demoUrl: entity.demoUrl || "",
           repoUrl: entity.repoUrl || "",
           skills: entity.skills || [],
+          gallery: Array.isArray(entity.gallery) ? entity.gallery : [],
         });
       } else {
-        setProjectForm({ title: "", descId: "", descEn: "", imageUrl: "", demoUrl: "", repoUrl: "", skills: [] });
+        setProjectForm({ title: "", descId: "", descEn: "", imageUrl: "", demoUrl: "", repoUrl: "", skills: [], gallery: [] });
       }
       setProjectFile(null);
       setSkillFile(null);
@@ -1007,7 +1042,7 @@ export default function App() {
       } else {
         setSkillForm({ name: "", category: "Frontend", iconUrl: "" });
       }
-    } else if (tab === "timeline") {
+    } else if (tab === "experience" || tab === "education") {
       // Determine if target entity is education or experience
       if (entity) {
         if ("institution" in entity) {
@@ -1017,6 +1052,7 @@ export default function App() {
             degree: entity.degree || "",
             startYear: String(entity.startYear || ""),
             endYear: String(entity.endYear || ""),
+            gpa: entity.gpa || "",
           });
         } else {
           // Experience
@@ -1032,7 +1068,7 @@ export default function App() {
         }
       } else {
         // Defaults
-        setEduForm({ institution: "", degree: "", startYear: "", endYear: "" });
+        setEduForm({ institution: "", degree: "", startYear: "", endYear: "", gpa: "" });
         setExpForm({ company: "", role: "", descId: "", descEn: "", startDate: "", endDate: "", imageUrl: "" });
       }
     } else if (tab === "certs") {
@@ -1090,6 +1126,7 @@ export default function App() {
       await api.updateProfile(payload);
       setProfile(payload);
       setCmsMessage({ type: "success", text: "Profile updated successfully!" });
+      successAlert("Profil berhasil disimpan", "Perubahan profil sudah tampil di Beranda.");
     } catch (err: any) {
       setCmsMessage({ type: "error", text: err.message || "Failed to update profile" });
     } finally {
@@ -1112,6 +1149,7 @@ export default function App() {
           demoUrl: projectForm.demoUrl || null,
           repoUrl: projectForm.repoUrl || null,
           skills: projectForm.skills,
+          gallery: projectForm.gallery,
         };
 
         if (cmsActionType === "add") {
@@ -1136,6 +1174,7 @@ export default function App() {
           degree: eduForm.degree,
           startYear: Number(eduForm.startYear),
           endYear: eduForm.endYear ? Number(eduForm.endYear) : null,
+          gpa: eduForm.gpa.trim(),
         };
         if (cmsActionType === "add") {
           const added = await api.createEducation(payload);
@@ -1181,6 +1220,11 @@ export default function App() {
       }
 
       setIsCmsModalOpen(false);
+      const entityLabel = { project: "Proyek", skill: "Skill", education: "Data pendidikan", experience: "Pengalaman", cert: "Sertifikat" }[entityType];
+      successAlert(
+        cmsActionType === "add" ? `${entityLabel} berhasil ditambahkan` : `${entityLabel} berhasil diperbarui`,
+        "Perubahan sudah tersimpan dan tampil di Beranda."
+      );
       await fetchPublicData(); // Refresh list cleanly
     } catch (err: any) {
       setCmsMessage({ type: "error", text: err.message || "An error occurred" });
@@ -1191,7 +1235,17 @@ export default function App() {
 
   // Delete handlers
   const handleDelete = async (id: string, type: "project" | "skill" | "education" | "experience" | "cert" | "contact") => {
-    if (!window.confirm("Apakah Anda yakin ingin menghapus data ini? / Are you sure you want to delete this?")) return;
+    const label = { project: "proyek", skill: "skill", education: "data pendidikan", experience: "pengalaman", cert: "sertifikat", contact: "pesan" }[type];
+    const name =
+      type === "project" ? projects.find((x) => x.id === id)?.title
+      : type === "skill" ? skills.find((x) => x.id === id)?.name
+      : type === "cert" ? certifications.find((x) => x.id === id)?.title
+      : undefined;
+    const ok = await confirmDelete(
+      label,
+      name ? <>Data <b>{name.trim()}</b> akan dihapus permanen dan tidak bisa dikembalikan.</> : undefined
+    );
+    if (!ok) return;
     try {
       if (type === "project") {
         await api.deleteProject(id);
@@ -1212,12 +1266,19 @@ export default function App() {
         await api.deleteContact(id);
         setContacts((prev) => prev.filter((item) => item.id !== id));
       }
+      successAlert(`${label.charAt(0).toUpperCase() + label.slice(1)} berhasil dihapus`, name ? <><b>{name.trim()}</b> sudah dihapus.</> : undefined);
     } catch (err: any) {
-      alert("Failed to delete item: " + err.message);
+      noticeDialog("Gagal menghapus", err.message || "Terjadi kesalahan.");
     }
   };
 
   /** Leaves a detail page and lands back on the Home collage. */
+  const openProject = (id: string) => {
+    setProjectId(id);
+    setView("project");
+    window.scrollTo({ top: 0 });
+  };
+
   const backToHome = () => {
     setView("public");
     setTimeout(() => scrollToSection("home"), 100);
@@ -1249,6 +1310,7 @@ export default function App() {
       {/* ---------------- NAVIGATION NAVBAR ---------------- */}
       {showLoader && <LoadingScreen name={profile.fullName?.trim() || "Amelia Waruwu"} onDone={finishLoader} />}
       {view !== "admin" && view !== "login" && <CustomCursor />}
+      <ConfirmDialogHost />
 
       <motion.nav
         className="sticky top-3 z-50 max-w-7xl mx-auto px-3 sm:px-6 lg:px-8"
@@ -1336,11 +1398,11 @@ export default function App() {
             </button>
 
             {/* Admin/Login/Logout Switch */}
-            {view === "projects" || view === "experiences" || view === "skills" || view === "certifications" || view === "education" ? (
+            {view === "projects" || view === "project" || view === "experiences" || view === "skills" || view === "certifications" || view === "education" ? (
               <button
                 onClick={() => {
                   setView("public");
-                  setTimeout(() => scrollToSection(view === "projects" ? "projects" : "home"), 100);
+                  setTimeout(() => scrollToSection(view === "projects" || view === "project" ? "projects" : "home"), 100);
                 }}
                 className="px-4 py-2 rounded-full text-xs font-bold border border-blue-500/30 bg-blue-50 dark:bg-blue-950/40 text-blue-600 dark:text-sky-300 hover:bg-blue-100 dark:hover:bg-blue-950/70 transition-colors flex items-center gap-1.5 shadow-2xs cursor-pointer"
               >
@@ -1665,6 +1727,15 @@ export default function App() {
                       )}
                     </div>
 
+                    {/* Open the project's own page */}
+                    <button
+                      onClick={() => openProject(proj.id)}
+                      className="mt-5 w-full inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-2xl border-2 border-blue-200 dark:border-blue-500/30 text-blue-700 dark:text-sky-300 text-xs sm:text-sm font-extrabold hover:bg-blue-50 dark:hover:bg-blue-950/50 transition-colors cursor-pointer"
+                    >
+                      {lang === "id" ? "Lihat Detail" : "See Details"}
+                      <ArrowRight size={16} />
+                    </button>
+
                     {/* Bottom Action Buttons */}
                     <div className="border-t border-slate-100 dark:border-blue-500/10 pt-4 mt-5 flex items-center justify-between gap-6">
                       {proj.repoUrl ? (
@@ -1826,6 +1897,31 @@ export default function App() {
           </footer>
         </main>
       )}
+
+      {/* ---------------- SINGLE PROJECT PAGE (/projects/<id>) ---------------- */}
+      {view === "project" &&
+        (() => {
+          const idx = projects.findIndex((p) => p.id === projectId);
+          if (idx < 0) return loadingProjects ? <SectionFallback /> : <ProjectNotFound lang={lang} onAll={() => setView("projects")} />;
+          return (
+            <Suspense fallback={<SectionFallback />}>
+              <ProjectDetailPage
+                project={projects[idx]}
+                index={idx}
+                total={projects.length}
+                lang={lang}
+                onBack={() => {
+                  setView("public");
+                  setTimeout(() => scrollToSection("projects"), 100);
+                }}
+                onAll={() => {
+                  setView("projects");
+                  window.scrollTo({ top: 0 });
+                }}
+              />
+            </Suspense>
+          );
+        })()}
 
       {/* ---------------- DETAIL PAGES OPENED FROM THE HOME CARDS ---------------- */}
       {(view === "skills" || view === "certifications" || view === "education") && (

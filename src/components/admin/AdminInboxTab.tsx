@@ -15,7 +15,7 @@ export const AdminInboxTab: React.FC<AdminInboxTabProps> = ({
 }) => {
   return (
     <div className="space-y-4">
-      <div className="border-b border-slate-200 dark:border-zinc-800 pb-3">
+      <div className="border-b border-blue-100 dark:border-blue-500/20 pb-3">
         <h2 className="font-sans font-bold text-lg">{t.adminInboxTitle} ({contacts.length})</h2>
       </div>
 
@@ -31,7 +31,7 @@ export const AdminInboxTab: React.FC<AdminInboxTabProps> = ({
             .map((msg) => (
               <div
                 key={msg.id}
-                className="p-5 rounded-2xl border border-slate-200/80 dark:border-zinc-800/80 bg-white dark:bg-zinc-900/30 space-y-3 relative group"
+                className="p-5 rounded-2xl border border-blue-100 dark:border-blue-500/20 bg-white dark:bg-[#2a1d33]/70 space-y-3 relative group"
               >
                 <button
                   onClick={() => handleDelete(msg.id, "contact")}
@@ -41,7 +41,7 @@ export const AdminInboxTab: React.FC<AdminInboxTabProps> = ({
                   <Trash2 size={14} />
                 </button>
 
-                <div className="grid grid-cols-1 md:grid-cols-3 gap-2 text-xs border-b border-slate-100 dark:border-zinc-800/60 pb-2">
+                <div className="grid grid-cols-1 md:grid-cols-3 gap-2 text-xs border-b border-blue-100/70 dark:border-blue-500/20 pb-2">
                   <div>
                     <span className="text-slate-400">{t.inboxFromName}: </span>
                     <span className="font-semibold">{msg.name}</span>

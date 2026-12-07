@@ -4,6 +4,7 @@ import { CustomSection, CustomSectionItem, MultilingualText } from "../../types"
 import { api } from "../../lib/api";
 import { MetaControls, isShown, notifyCmsChanged } from "./AdminMetaControls";
 import { ImageField } from "./ImageField";
+import { confirmDelete, noticeDialog, successAlert } from "../ConfirmDialog";
 
 const emptyMl = (): MultilingualText => ({ id: "", en: "" });
 
@@ -30,7 +31,7 @@ const emptySection = (): Omit<CustomSection, "id"> & { id?: string } => ({
 
 type Draft = ReturnType<typeof emptySection>;
 
-const inputCls = "w-full px-4 py-2.5 rounded-2xl border border-slate-200 dark:border-zinc-800 bg-transparent text-sm";
+const inputCls = "w-full px-4 py-2.5 rounded-2xl border border-blue-100 dark:border-blue-500/20 bg-transparent text-sm focus:outline-none focus:border-blue-300 focus:ring-2 focus:ring-blue-200/60 dark:focus:border-blue-400/50 dark:focus:ring-blue-500/20";
 const labelCls = "text-xs font-bold text-slate-500";
 
 /** Indonesian input for a multilingual field; the server fills in English automatically. */
@@ -107,6 +108,7 @@ export const AdminCustomSectionsTab: React.FC<AdminCustomSectionsTabProps> = ({ 
       else await api.createCustomSection(payload);
       notifyCmsChanged();
       setDraft(null);
+      successAlert(draft.id ? "Section berhasil diperbarui" : "Section berhasil ditambahkan", "Perubahan sudah tersimpan dan tampil di Beranda.");
     } catch (err: any) {
       setError(err.message || "Gagal menyimpan section");
     } finally {
@@ -115,12 +117,17 @@ export const AdminCustomSectionsTab: React.FC<AdminCustomSectionsTabProps> = ({ 
   };
 
   const remove = async (s: CustomSection) => {
-    if (!confirm(`Hapus section "${pick(s.title)}" beserta semua isinya?`)) return;
+    const ok = await confirmDelete(
+      "section",
+      <>Section <b>{pick(s.title)}</b> beserta semua isinya akan dihapus permanen.</>
+    );
+    if (!ok) return;
     try {
       await api.deleteCustomSection(s.id);
       notifyCmsChanged();
+      successAlert("Section berhasil dihapus", <><b>{pick(s.title)}</b> sudah dihapus.</>);
     } catch (err: any) {
-      alert(err.message || "Gagal menghapus section");
+      noticeDialog("Gagal menghapus section", err.message);
     }
   };
 
@@ -138,7 +145,7 @@ export const AdminCustomSectionsTab: React.FC<AdminCustomSectionsTabProps> = ({ 
             setDraft(emptySection());
             setError("");
           }}
-          className="shrink-0 px-4 py-2 rounded-2xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-semibold flex items-center gap-1.5"
+          className="shrink-0 px-4 py-2 rounded-2xl bg-gradient-to-r from-blue-600 to-sky-600 hover:brightness-105 shadow-md shadow-blue-500/25 text-white text-xs font-semibold flex items-center gap-1.5"
           id="addCustomSectionBtn"
         >
           <Plus size={14} />
@@ -146,17 +153,17 @@ export const AdminCustomSectionsTab: React.FC<AdminCustomSectionsTabProps> = ({ 
         </button>
       </div>
 
-      <div className="overflow-x-auto border border-slate-200 dark:border-zinc-800 rounded-3xl">
+      <div className="overflow-x-auto border border-blue-100 dark:border-blue-500/20 rounded-3xl">
         <table className="w-full text-left border-collapse text-xs">
           <thead>
-            <tr className="bg-slate-100 dark:bg-zinc-900 text-slate-500 uppercase tracking-wider font-semibold border-b border-slate-200 dark:border-zinc-800">
+            <tr className="bg-blue-50 dark:bg-[#2a1d33] text-slate-500 uppercase tracking-wider font-semibold border-b border-blue-100 dark:border-blue-500/20">
               <th className="px-6 py-3.5">Title</th>
               <th className="px-6 py-3.5">Slug</th>
               <th className="px-6 py-3.5">Mode</th>
               <th className="px-6 py-3.5 text-center">Actions</th>
             </tr>
           </thead>
-          <tbody className="divide-y divide-slate-200 dark:divide-zinc-800">
+          <tbody className="divide-y divide-blue-100 dark:divide-blue-500/15">
             {sections.length === 0 ? (
               <tr>
                 <td colSpan={4} className="px-6 py-10 text-center text-slate-500">
@@ -165,7 +172,7 @@ export const AdminCustomSectionsTab: React.FC<AdminCustomSectionsTabProps> = ({ 
               </tr>
             ) : (
               sections.map((s) => (
-                <tr key={s.id} className={`hover:bg-slate-50/50 dark:hover:bg-zinc-900/20 ${isShown(s) ? "" : "opacity-50"}`}>
+                <tr key={s.id} className={`hover:bg-blue-50/50 dark:hover:bg-blue-500/5 ${isShown(s) ? "" : "opacity-50"}`}>
                   <td className="px-6 py-3 font-semibold">{pick(s.title)}</td>
                   <td className="px-6 py-3 font-mono text-[11px] text-slate-500">#{s.slug}</td>
                   <td className="px-6 py-3">
@@ -181,7 +188,7 @@ export const AdminCustomSectionsTab: React.FC<AdminCustomSectionsTabProps> = ({ 
                           setDraft(JSON.parse(JSON.stringify(s)));
                           setError("");
                         }}
-                        className="p-1.5 rounded-lg hover:bg-slate-100 dark:hover:bg-zinc-800 text-blue-600 dark:text-blue-400"
+                        className="p-1.5 rounded-lg hover:bg-blue-50 dark:hover:bg-blue-500/10 text-blue-600 dark:text-blue-400"
                       >
                         <Edit3 size={14} />
                       </button>
@@ -234,7 +241,7 @@ export const AdminCustomSectionsTab: React.FC<AdminCustomSectionsTabProps> = ({ 
                     className={`px-4 py-2 rounded-2xl text-xs font-semibold flex items-center gap-1.5 border transition-colors ${
                       draft.mode === mode
                         ? "bg-blue-600 border-blue-600 text-white"
-                        : "border-slate-200 dark:border-zinc-800 text-slate-600 dark:text-zinc-300 hover:bg-blue-50 dark:hover:bg-blue-500/10"
+                        : "border-blue-100 dark:border-blue-500/20 text-slate-600 dark:text-zinc-300 hover:bg-blue-50 dark:hover:bg-blue-500/10"
                     }`}
                   >
                     <Icon size={14} />
@@ -276,7 +283,10 @@ export const AdminCustomSectionsTab: React.FC<AdminCustomSectionsTabProps> = ({ 
                         </button>
                         <button
                           type="button"
-                          onClick={() => set("items", draft.items.filter((_, i) => i !== idx))}
+                          onClick={async () => {
+                            const ok = await confirmDelete("item ini", "Item dihapus dari section. Perubahan baru tersimpan setelah Anda menekan Simpan.");
+                            if (ok) set("items", draft.items.filter((_, i) => i !== idx));
+                          }}
                           className="p-1 rounded-lg text-red-600 hover:bg-red-100 dark:hover:bg-red-950/40"
                         >
                           <Trash2 size={14} />
@@ -312,13 +322,13 @@ export const AdminCustomSectionsTab: React.FC<AdminCustomSectionsTabProps> = ({ 
             {error && <p className="text-xs text-red-600">{error}</p>}
 
             <div className="flex justify-end gap-2 pt-2">
-              <button type="button" onClick={() => setDraft(null)} className="px-5 py-2.5 rounded-2xl text-sm font-semibold hover:bg-slate-100 dark:hover:bg-zinc-800">
+              <button type="button" onClick={() => setDraft(null)} className="px-5 py-2.5 rounded-2xl text-sm font-semibold hover:bg-blue-50 dark:hover:bg-blue-500/10">
                 Batal
               </button>
               <button
                 type="submit"
                 disabled={saving}
-                className="px-5 py-2.5 rounded-2xl bg-blue-600 hover:bg-blue-700 text-white text-sm font-semibold disabled:opacity-50"
+                className="px-5 py-2.5 rounded-2xl bg-gradient-to-r from-blue-600 to-sky-600 hover:brightness-105 shadow-md shadow-blue-500/25 text-white text-sm font-semibold disabled:opacity-50"
               >
                 {saving ? "Menyimpan..." : "Simpan"}
               </button>

@@ -1,12 +1,13 @@
 // Detail pages opened from the Home collage cards (skills, certificates,
 // education). Experience keeps its own page in App.tsx.
-import React from "react";
+import React, { useState } from "react";
 import { motion } from "motion/react";
-import { ArrowLeft, Briefcase, Calendar, ChevronDown, GraduationCap, Trophy } from "lucide-react";
-import type { CertCategory, Certification, Education, Skill } from "../../types";
+import { ArrowLeft, ArrowUpRight, Briefcase, Calendar, ChevronDown, Github, GraduationCap, LayoutGrid, Trophy } from "lucide-react";
+import type { CertCategory, Certification, Education, Project, Skill } from "../../types";
 import { CERT_CATEGORIES, certCategoryOf } from "../../types";
-import { Lang, L, GLASS, GRADIENT_TEXT, fmtMonth } from "./shared";
+import { Lang, L, tv, GLASS, GRADIENT_TEXT, TONES, fmtMonth } from "./shared";
 import { SkillsGrid, CertificationsGrid } from "./LandingSections";
+import { convertDriveToDirectImage } from "../AboutPhotoCarousel";
 
 /** Shared page frame: back button, eyebrow, title, intro and a counter. */
 function DetailShell({
@@ -274,5 +275,184 @@ export function ExperienceCard({
         </button>
       )}
     </div>
+  );
+}
+
+// ---------------------------------------------------------------- PROJECT PAGE
+
+/** Big initials on a pastel gradient, used when a project has no screenshot. */
+function InitialsScreen({ title }: { title: string }) {
+  return (
+    <div className="absolute inset-0 flex items-center justify-center bg-gradient-to-br from-sky-100 via-white to-amber-50 dark:from-[#2f2139] dark:via-[#2a1d33] dark:to-[#1f1627]">
+      <span className={`text-6xl md:text-7xl font-black ${GRADIENT_TEXT}`}>{title.slice(0, 2).toUpperCase()}</span>
+    </div>
+  );
+}
+
+/** CSS laptop: dark bezel with the project's main screenshot, plus a thin base. */
+export function LaptopMockup({ project, className = "" }: { project: Project; className?: string }) {
+  const [broken, setBroken] = useState(false);
+  return (
+    <div className={`relative w-full ${className}`}>
+      <div className="relative mx-auto w-[88%] rounded-t-2xl bg-slate-800 dark:bg-black p-[2.2%] pb-[2.6%] shadow-2xl shadow-blue-300/40 dark:shadow-none">
+        <span aria-hidden className="absolute top-[0.9%] left-1/2 -translate-x-1/2 w-1.5 h-1.5 rounded-full bg-slate-600" />
+        <div className="relative w-full aspect-[16/10] overflow-hidden rounded-md bg-white">
+          {project.imageUrl && !broken ? (
+            <img
+              src={convertDriveToDirectImage(project.imageUrl)}
+              alt={project.title}
+              loading="lazy"
+              draggable={false}
+              onError={() => setBroken(true)}
+              className="absolute inset-0 w-full h-full object-cover object-top"
+            />
+          ) : (
+            <InitialsScreen title={project.title} />
+          )}
+        </div>
+      </div>
+      <div className="relative mx-auto w-full h-3 md:h-4 rounded-b-[1.2rem] bg-gradient-to-b from-slate-300 to-slate-400 dark:from-slate-600 dark:to-slate-700 shadow-lg">
+        <span aria-hidden className="absolute top-0 left-1/2 -translate-x-1/2 w-[14%] h-1.5 rounded-b-lg bg-slate-400/80 dark:bg-slate-800" />
+      </div>
+    </div>
+  );
+}
+
+const TILE_TILTS = ["-rotate-3", "rotate-2", "-rotate-2", "rotate-3"];
+
+/** One page screenshot as a slightly tilted white-framed tile. */
+export function ScreenshotTile({ src, alt, index, href }: { src: string; alt: string; index: number; href?: string; key?: React.Key }) {
+  const [broken, setBroken] = useState(false);
+  if (broken) return null;
+  const img = (
+    <img
+      src={convertDriveToDirectImage(src)}
+      alt={alt}
+      loading="lazy"
+      draggable={false}
+      onError={() => setBroken(true)}
+      className="w-full aspect-[16/10] object-cover object-top rounded-lg"
+    />
+  );
+  const cls = `block p-1.5 rounded-xl bg-white dark:bg-[#2a1d33] border border-white dark:border-white/10 shadow-lg shadow-blue-200/50 dark:shadow-none transition-transform duration-300 hover:rotate-0 hover:scale-105 hover:z-10 ${TILE_TILTS[index % TILE_TILTS.length]}`;
+  return href ? (
+    <a href={href} target="_blank" rel="noreferrer" className={cls}>
+      {img}
+    </a>
+  ) : (
+    <div className={cls}>{img}</div>
+  );
+}
+
+const LINK_BTN =
+  "inline-flex items-center gap-1.5 px-4 py-2 rounded-full bg-white/80 dark:bg-transparent border-2 border-blue-300 dark:border-blue-400/50 text-blue-700 dark:text-blue-200 text-xs font-semibold transition-transform hover:scale-105";
+
+/** Live demo / source links shared by the showcase and the detail page. */
+export function ProjectLinks({ project }: { project: Project }) {
+  return (
+    <>
+      {project.demoUrl && (
+        <a href={project.demoUrl} target="_blank" rel="noreferrer" className={LINK_BTN}>
+          Live Demo <ArrowUpRight className="w-4 h-4" />
+        </a>
+      )}
+      {project.repoUrl && (
+        <a href={project.repoUrl} target="_blank" rel="noreferrer" className={LINK_BTN}>
+          <Github className="w-4 h-4" /> Source Code
+        </a>
+      )}
+    </>
+  );
+}
+
+export function SkillChips({ skills, offset = 0 }: { skills: string[]; offset?: number }) {
+  if (!skills || skills.length === 0) return null;
+  return (
+    <div className="flex flex-wrap gap-1.5">
+      {skills.map((s, k) => (
+        <span key={s} className={`px-3 py-1 rounded-full border bg-white/80 dark:bg-white/5 text-[11px] md:text-xs font-semibold ${TONES[(offset + k) % TONES.length].chip}`}>
+          {s}
+        </span>
+      ))}
+    </div>
+  );
+}
+
+/** Single project page at /projects/<id>: big mockup, full write-up, every screenshot. */
+export function ProjectDetailPage({
+  project,
+  index,
+  total,
+  lang,
+  onBack,
+  onAll,
+}: {
+  project: Project;
+  index: number;
+  total: number;
+  lang: Lang;
+  onBack: () => void;
+  onAll: () => void;
+}) {
+  const gallery = project.gallery || [];
+  return (
+    <main className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-10 sm:py-16 space-y-12 animate-fadeIn">
+      <div className="flex flex-wrap items-center gap-3">
+        <motion.button
+          whileHover={{ x: -4 }}
+          whileTap={{ scale: 0.96 }}
+          onClick={onBack}
+          className="inline-flex items-center gap-2 px-5 py-2.5 rounded-full bg-slate-100 dark:bg-[#2f2139] text-slate-700 dark:text-sky-300 hover:bg-slate-200 dark:hover:bg-blue-950/80 font-extrabold text-xs sm:text-sm transition-all shadow-sm cursor-pointer"
+        >
+          <ArrowLeft size={18} />
+          <span>{L(lang, "Kembali ke Beranda", "Back to Home")}</span>
+        </motion.button>
+        <button
+          onClick={onAll}
+          className="inline-flex items-center gap-2 px-5 py-2.5 rounded-full border border-blue-300 dark:border-blue-400/40 text-blue-700 dark:text-sky-300 font-extrabold text-xs sm:text-sm hover:bg-blue-50 dark:hover:bg-blue-950/50 transition-colors cursor-pointer"
+        >
+          <LayoutGrid size={16} />
+          <span>{L(lang, "Semua Proyek", "All Projects")}</span>
+        </button>
+      </div>
+
+      <div className="grid lg:grid-cols-12 gap-10 items-center">
+        <div className="lg:col-span-7 relative">
+          <div aria-hidden className="absolute -inset-3 md:-inset-5 rounded-[2.5rem] bg-gradient-to-br from-sky-100 via-white to-amber-100 dark:from-sky-500/10 dark:via-transparent dark:to-transparent" />
+          <div className="relative p-3 md:p-6">
+            <LaptopMockup project={project} />
+          </div>
+        </div>
+        <div className="lg:col-span-5 space-y-5">
+          <div className="inline-flex items-center gap-2 text-xs font-bold tracking-widest text-blue-600 dark:text-sky-400 uppercase">
+            <span className="w-2 h-2 rounded-full bg-blue-500 animate-pulse" />
+            <span>
+              {L(lang, "Proyek", "Project")} {String(index + 1).padStart(2, "0")} / {String(total).padStart(2, "0")}
+            </span>
+          </div>
+          <h1 className={`font-sans font-extrabold text-3xl sm:text-5xl tracking-tight pb-1 ${GRADIENT_TEXT}`}>{project.title}</h1>
+          <p className="text-sm sm:text-base text-slate-600 dark:text-zinc-300 leading-relaxed whitespace-pre-line">{tv(project.description, lang)}</p>
+          <SkillChips skills={project.skills} />
+          <div className="flex flex-wrap items-center gap-2.5">
+            <ProjectLinks project={project} />
+          </div>
+        </div>
+      </div>
+
+      {gallery.length > 0 && (
+        <section className="space-y-6">
+          <h2 className="text-xl sm:text-2xl font-black text-slate-800 dark:text-white">{L(lang, "Tampilan Halaman", "Page Screens")}</h2>
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6 md:gap-8 p-2">
+            {gallery.map((src, k) => (
+              <ScreenshotTile key={src + k} src={src} alt={`${project.title} ${k + 1}`} index={k} href={src} />
+            ))}
+          </div>
+        </section>
+      )}
+
+      <footer className="border-t border-slate-200 dark:border-blue-500/20 pt-8 text-center text-xs text-slate-500 dark:text-zinc-400">
+        <p>© {new Date().getFullYear()} • Amel's Portfolio. Built with React & Tailwind CSS.</p>
+      </footer>
+    </main>
   );
 }
