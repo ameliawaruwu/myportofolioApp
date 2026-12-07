@@ -24,6 +24,7 @@ import {
 import Stack from "./Stack";
 import { convertDriveToDirectImage, getSkillIconUrl } from "../AboutPhotoCarousel";
 import type { Certification, Education, Experience, ProfileSettings, Project, Skill } from "../../types";
+import { certCategoryLabel } from "../../types";
 import {
   Lang,
   tv,
@@ -57,6 +58,16 @@ const CATEGORY_DESC: Record<string, [string, string]> = {
 };
 
 export function SkillsSection({ groupedSkills, lang }: { groupedSkills: Record<string, Skill[]>; lang: Lang }) {
+  return (
+    <section id="skills" className={SECTION}>
+      <SectionTitle watermark={L(lang, "KEAHLIAN", "SERVICES")} title={L(lang, "LAYANAN & KEAHLIAN", "SERVICES & SKILLS")} />
+      <SkillsGrid groupedSkills={groupedSkills} lang={lang} />
+    </section>
+  );
+}
+
+/** Skill categories as cards (used by the Skills section and the Skills detail page). */
+export function SkillsGrid({ groupedSkills, lang }: { groupedSkills: Record<string, Skill[]>; lang: Lang }) {
   const categories = Object.keys(groupedSkills).sort((a, b) => {
     const ia = CATEGORY_ORDER.indexOf(a);
     const ib = CATEGORY_ORDER.indexOf(b);
@@ -64,9 +75,7 @@ export function SkillsSection({ groupedSkills, lang }: { groupedSkills: Record<s
   });
 
   return (
-    <section id="skills" className={SECTION}>
-      <SectionTitle watermark={L(lang, "KEAHLIAN", "SERVICES")} title={L(lang, "LAYANAN & KEAHLIAN", "SERVICES & SKILLS")} />
-
+    <>
       {categories.length === 0 ? (
         <p className="text-center text-slate-500 dark:text-slate-400 py-12">{L(lang, "Belum ada keahlian.", "No skills yet.")}</p>
       ) : (
@@ -129,7 +138,7 @@ export function SkillsSection({ groupedSkills, lang }: { groupedSkills: Record<s
           })}
         </div>
       )}
-    </section>
+    </>
   );
 }
 
@@ -415,7 +424,7 @@ export function ProjectsSection({
 
   return (
     <section id="projects" className={SECTION}>
-      <SectionTitle watermark="PORTFOLIO" title={L(lang, "KARYA PILIHAN", "SELECTED WORK")} />
+      <SectionTitle watermark="PORTFOLIO" title={L(lang, "PROYEK", "PROJECT")} />
 
       {loading ? (
         <div className="flex justify-center items-center h-64">
@@ -426,8 +435,8 @@ export function ProjectsSection({
       ) : (
         <div className="grid lg:grid-cols-12 gap-8 lg:gap-6 items-center">
           {/* side panel: collage-style intro + counter */}
-          <div className="lg:col-span-4 order-2 lg:order-1 flex flex-col gap-6">
-            <CollageCard tilt={-2} className="bg-gradient-to-br from-amber-100 via-yellow-50 to-white dark:from-amber-500/15 dark:to-[#2a1d33] p-5 pt-6">
+          <div className="max-lg:contents lg:col-span-4 lg:order-1 flex flex-col gap-6">
+            <CollageCard tilt={-2} className="order-1 lg:order-none bg-gradient-to-br from-amber-100 via-yellow-50 to-white dark:from-amber-500/15 dark:to-[#2a1d33] dark:via-[#2a1d33] p-5 pt-6">
               <span className="absolute -top-3.5 left-6 rotate-[-4deg] px-4 py-1 rounded-xl bg-gradient-to-r from-amber-200 to-yellow-100 border border-white text-amber-800 font-black tracking-[0.2em] text-[11px] uppercase shadow-md">
                 {L(lang, "Proyek", "Projects")}
               </span>
@@ -441,7 +450,7 @@ export function ProjectsSection({
               </p>
             </CollageCard>
 
-            <div className="flex items-center gap-3 rounded-2xl bg-white/70 dark:bg-white/5 border border-white/80 dark:border-white/10 shadow-sm shadow-blue-200/40 dark:shadow-none px-4 py-3">
+            <div className="order-3 lg:order-none flex items-center gap-3 rounded-2xl bg-white/70 dark:bg-white/5 border border-white/80 dark:border-white/10 shadow-sm shadow-blue-200/40 dark:shadow-none px-4 py-3">
               <span className="shrink-0 w-9 h-9 rounded-full bg-gradient-to-br from-sky-400 to-blue-400 text-white shadow-sm flex items-center justify-center">
                 <ArrowRight className="w-4 h-4 -rotate-45" />
               </span>
@@ -452,7 +461,7 @@ export function ProjectsSection({
 
             <button
               onClick={onSeeAll}
-              className="group self-start inline-flex items-center gap-2 px-6 py-3 rounded-full bg-gradient-to-r from-blue-600 to-sky-600 text-white text-sm font-semibold shadow-md shadow-blue-500/30 transition-transform hover:scale-105 cursor-pointer"
+              className="order-4 lg:order-none group justify-self-center lg:self-start inline-flex items-center gap-2 px-6 py-3 rounded-full bg-gradient-to-r from-blue-600 to-sky-600 text-white text-sm font-semibold shadow-md shadow-blue-500/30 transition-transform hover:scale-105 cursor-pointer"
             >
               {L(lang, `Lihat Semua Proyek (${projects.length})`, `See All Projects (${projects.length})`)}
               <ArrowRight className="w-4 h-4 group-hover:translate-x-1 transition-transform" />
@@ -460,7 +469,7 @@ export function ProjectsSection({
           </div>
 
           {/* the stack, sitting on a soft pastel blob */}
-          <div className="lg:col-span-8 order-1 lg:order-2 relative">
+          <div className="lg:col-span-8 order-2 relative">
             <div aria-hidden className="absolute inset-4 md:inset-8 rounded-[2.5rem] bg-gradient-to-br from-sky-200/70 via-blue-100/50 to-amber-100/60 dark:from-sky-500/10 dark:via-blue-500/5 dark:to-transparent blur-[2px]" />
             <div aria-hidden className="absolute inset-10 md:inset-14 rounded-[2rem] opacity-40 dark:opacity-20 bg-[radial-gradient(circle,#c084fc_1.2px,transparent_1.6px)] [background-size:16px_16px]" />
             <div className="relative w-full max-w-[22rem] sm:max-w-md md:max-w-lg mx-auto h-[62vh] min-h-[440px] max-h-[490px]">
@@ -503,62 +512,94 @@ export function CertificationsSection({ certifications, lang }: { certifications
         <div className="flex w-max cert-marquee">
           {loop.map((c, idx) => (
             <div key={`${c.id}-${idx}`} className="w-[72vw] sm:w-[270px] px-2.5 shrink-0 py-3">
-              <a
-                href={c.credentialUrl || undefined}
-                target={c.credentialUrl ? "_blank" : undefined}
-                rel={c.credentialUrl ? "noopener noreferrer" : undefined}
-                className={`${CARD} group h-full p-4 rounded-[1.25rem] flex flex-col hover:-translate-y-1.5 hover:border-blue-300 hover:shadow-xl hover:shadow-blue-200/50 transition-all duration-500 relative overflow-hidden`}
-              >
-                <div className="w-full aspect-[4/3] rounded-xl overflow-hidden mb-6 border border-blue-100 dark:border-blue-500/20 bg-gradient-to-br from-blue-50 via-sky-50 to-cyan-50 dark:from-blue-500/10 dark:to-sky-500/5 flex items-center justify-center">
-                  {c.imageUrl ? (
-                    <img
-                      src={convertDriveToDirectImage(c.imageUrl)}
-                      alt={c.title}
-                      className="w-full h-full object-cover transition-transform duration-700 group-hover:scale-105"
-                    />
-                  ) : (
-                    <Award className="w-16 h-16 text-blue-300" />
-                  )}
-                </div>
-                <div className="flex justify-between items-start gap-4 flex-1">
-                  <div className="flex flex-col h-full">
-                    <h3 className="text-lg font-bold text-slate-800 dark:text-white mb-2 line-clamp-2 group-hover:text-blue-600 dark:group-hover:text-blue-300 transition-colors">
-                      {c.title}
-                    </h3>
-                    <p className="text-sm font-medium text-slate-500 dark:text-slate-400 line-clamp-2 mb-1">{c.issuer}</p>
-                    {c.credentialId && (
-                      <p className="text-[11px] font-mono text-slate-400 dark:text-slate-500 mb-3 truncate" title={c.credentialId}>
-                        ID: {c.credentialId}
-                      </p>
-                    )}
-                    {(c.issuedAt || c.credentialUrl) && (
-                      <div className="mt-auto pt-3 flex flex-wrap items-center gap-2">
-                        {c.issuedAt && (
-                          <span className="text-xs font-bold px-3 py-1 rounded-full bg-blue-50 dark:bg-blue-500/10 text-blue-700 dark:text-blue-200 border border-blue-100 dark:border-blue-500/20">
-                            {fmtMonth(c.issuedAt, lang)}
-                          </span>
-                        )}
-                        {c.credentialUrl && (
-                          <span className="inline-flex items-center gap-1 text-xs font-bold px-3 py-1 rounded-full bg-emerald-50 dark:bg-emerald-500/10 text-emerald-700 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-500/20">
-                            <BadgeCheck className="w-3.5 h-3.5" />
-                            {L(lang, "Terverifikasi", "Verified")}
-                          </span>
-                        )}
-                      </div>
-                    )}
-                  </div>
-                  {c.credentialUrl && (
-                    <div className="w-10 h-10 rounded-full border border-blue-200 dark:border-blue-500/30 text-blue-500 flex items-center justify-center shrink-0 group-hover:bg-gradient-to-r group-hover:from-blue-600 group-hover:to-sky-600 group-hover:text-white group-hover:border-transparent transition-colors">
-                      <ArrowUpRight className="w-5 h-5" />
-                    </div>
-                  )}
-                </div>
-              </a>
+              <CertCard c={c} lang={lang} />
             </div>
           ))}
         </div>
       </div>
     </section>
+  );
+}
+
+/** One certificate card (marquee on the landing page, grid on the detail page). */
+export function CertCard({ c, lang }: { c: Certification; lang: Lang }) {
+  return (
+    <a
+      href={c.credentialUrl || undefined}
+      target={c.credentialUrl ? "_blank" : undefined}
+      rel={c.credentialUrl ? "noopener noreferrer" : undefined}
+      className={`${CARD} group h-full p-4 rounded-[1.25rem] flex flex-col hover:-translate-y-1.5 hover:border-blue-300 hover:shadow-xl hover:shadow-blue-200/50 transition-all duration-500 relative overflow-hidden`}
+    >
+      <div className="w-full aspect-[4/3] rounded-xl overflow-hidden mb-6 border border-blue-100 dark:border-blue-500/20 bg-gradient-to-br from-blue-50 via-sky-50 to-cyan-50 dark:from-blue-500/10 dark:to-sky-500/5 dark:via-[#2a1d33] flex items-center justify-center">
+        {c.imageUrl ? (
+          <img
+            src={convertDriveToDirectImage(c.imageUrl)}
+            alt={c.title}
+            className="w-full h-full object-cover transition-transform duration-700 group-hover:scale-105"
+          />
+        ) : (
+          <Award className="w-16 h-16 text-blue-300" />
+        )}
+      </div>
+      <div className="flex justify-between items-start gap-4 flex-1">
+        <div className="flex flex-col h-full">
+          <span className="self-start mb-2 text-[11px] font-bold uppercase tracking-wide px-2.5 py-0.5 rounded-full bg-amber-50 dark:bg-amber-500/10 text-amber-700 dark:text-amber-200 border border-amber-200 dark:border-amber-500/20">
+            {certCategoryLabel(c, lang)}
+          </span>
+          <h3 className="text-lg font-bold text-slate-800 dark:text-white mb-2 line-clamp-2 group-hover:text-blue-600 dark:group-hover:text-blue-300 transition-colors">
+            {c.title}
+          </h3>
+          <p className="text-sm font-medium text-slate-500 dark:text-slate-400 line-clamp-2 mb-1">{c.issuer}</p>
+          {c.credentialId && (
+            <p className="text-[11px] font-mono text-slate-400 dark:text-slate-500 mb-3 truncate" title={c.credentialId}>
+              ID: {c.credentialId}
+            </p>
+          )}
+          {(c.issuedAt || c.credentialUrl) && (
+            <div className="mt-auto pt-3 flex flex-wrap items-center gap-2">
+              {c.issuedAt && (
+                <span className="text-xs font-bold px-3 py-1 rounded-full bg-blue-50 dark:bg-blue-500/10 text-blue-700 dark:text-blue-200 border border-blue-100 dark:border-blue-500/20">
+                  {fmtMonth(c.issuedAt, lang)}
+                </span>
+              )}
+              {c.credentialUrl && (
+                <span className="inline-flex items-center gap-1 text-xs font-bold px-3 py-1 rounded-full bg-emerald-50 dark:bg-emerald-500/10 text-emerald-700 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-500/20">
+                  <BadgeCheck className="w-3.5 h-3.5" />
+                  {L(lang, "Terverifikasi", "Verified")}
+                </span>
+              )}
+            </div>
+          )}
+        </div>
+        {c.credentialUrl && (
+          <div className="w-10 h-10 rounded-full border border-blue-200 dark:border-blue-500/30 text-blue-500 flex items-center justify-center shrink-0 group-hover:bg-gradient-to-r group-hover:from-blue-600 group-hover:to-sky-600 group-hover:text-white group-hover:border-transparent transition-colors">
+            <ArrowUpRight className="w-5 h-5" />
+          </div>
+        )}
+      </div>
+    </a>
+  );
+}
+
+/** All certificates in a responsive grid (detail page). */
+export function CertificationsGrid({ certifications, lang }: { certifications: Certification[]; lang: Lang }) {
+  if (certifications.length === 0)
+    return <p className="text-center text-slate-500 dark:text-slate-400 py-12">{L(lang, "Belum ada sertifikat.", "No certificates yet.")}</p>;
+  return (
+    <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-5">
+      {certifications.map((c, i) => (
+        <motion.div
+          key={c.id}
+          initial={{ opacity: 0, y: 24 }}
+          whileInView={{ opacity: 1, y: 0 }}
+          viewport={{ once: true, margin: "-40px" }}
+          transition={{ duration: 0.4, delay: (i % 3) * 0.08 }}
+          className="h-full"
+        >
+          <CertCard c={c} lang={lang} />
+        </motion.div>
+      ))}
+    </div>
   );
 }
 
@@ -588,23 +629,23 @@ export function ContactSection({
     "w-full px-4 py-3 rounded-2xl bg-white dark:bg-[#1e1424] border border-blue-100 dark:border-blue-500/20 text-sm text-slate-800 dark:text-slate-100 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-blue-300";
 
   return (
-    <section id="contact" className="relative w-full max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-20 md:py-28 overflow-hidden">
+    <section id="contact" className="relative w-full max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-16 md:py-24 overflow-hidden">
       <div
         aria-hidden
-        className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 text-[28vw] md:text-[22vw] font-black text-blue-500/[0.06] dark:text-blue-300/[0.05] pointer-events-none select-none whitespace-nowrap"
+        className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 text-[17vw] md:text-[12vw] xl:text-[10rem] font-black text-blue-500/[0.06] dark:text-blue-300/[0.05] pointer-events-none select-none whitespace-nowrap"
       >
         {L(lang, "KONTAK", "CONTACT")}
       </div>
 
       <div className="relative z-10 flex flex-col items-center text-center">
-        <h2 className="text-[13vw] md:text-[7.5vw] xl:text-[6.5rem] font-black tracking-tighter leading-[0.85] mb-8 flex flex-col items-center">
+        <h2 className="text-[10vw] md:text-5xl xl:text-6xl font-black tracking-tighter leading-[0.95] mb-6 flex flex-col items-center">
           <span className={GRADIENT_TEXT}>{L(lang, "PUNYA", "HAVE A")}</span>
           <span className="bg-clip-text italic pr-2" style={OUTLINE}>
             {L(lang, "PROYEK", "PROJECT")}
           </span>
-          <span className={GRADIENT_TEXT}>{L(lang, "BARU?", "IN MIND?")}</span>
+          <span className={`${GRADIENT_TEXT} pb-1`}>{L(lang, "BARU?", "IN MIND?")}</span>
         </h2>
-        <p className="text-sm md:text-lg font-medium text-slate-600 dark:text-slate-300 mb-9 max-w-xl leading-relaxed">
+        <p className="text-sm md:text-base font-medium text-slate-600 dark:text-slate-300 mb-8 max-w-xl leading-relaxed">
           {L(
             lang,
             "Terbuka untuk kolaborasi, freelance, maupun peluang kerja. Mari wujudkan solusi digital yang berdampak bersama.",
@@ -616,12 +657,12 @@ export function ContactSection({
           {profile.contactEmail && (
             <a
               href={`mailto:${profile.contactEmail}`}
-              className="group relative inline-flex items-center overflow-hidden rounded-full border-2 border-blue-400 px-7 py-3 md:px-9 md:py-4 text-base md:text-lg font-black uppercase tracking-widest text-blue-700 dark:text-blue-200 transition-colors hover:text-white"
+              className="group relative inline-flex items-center overflow-hidden rounded-full border-2 border-blue-400 px-6 py-2.5 md:px-8 md:py-3 text-sm md:text-base font-black uppercase tracking-widest text-blue-700 dark:text-blue-200 transition-colors hover:text-white"
             >
               <span className="absolute inset-0 bg-gradient-to-r from-blue-600 to-sky-600 translate-y-[101%] transition-transform duration-300 ease-out group-hover:translate-y-0" />
               <span className="relative z-10 flex items-center">
                 {L(lang, "Kirim Email", "Email Me")}
-                <ArrowUpRight className="w-7 h-7 ml-3 transition-transform duration-300 group-hover:translate-x-1.5 group-hover:-translate-y-1.5" />
+                <ArrowUpRight className="w-5 h-5 ml-2 transition-transform duration-300 group-hover:translate-x-1 group-hover:-translate-y-1" />
               </span>
             </a>
           )}
@@ -659,11 +700,12 @@ export function ContactSection({
             className={`${CARD} w-full max-w-xl mt-10 p-5 md:p-6 text-left space-y-4`}
           >
             <div className="grid sm:grid-cols-2 gap-4">
-              <input className={input} placeholder={labels.name} value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} required />
+              <input className={input} placeholder={labels.name} aria-label={labels.name} value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} required />
               <input
                 className={input}
                 type="email"
                 placeholder={labels.email}
+                aria-label={labels.email}
                 value={form.email}
                 onChange={(e) => setForm({ ...form, email: e.target.value })}
                 required
@@ -672,6 +714,7 @@ export function ContactSection({
             <textarea
               className={`${input} min-h-32 resize-y`}
               placeholder={labels.message}
+              aria-label={labels.message}
               value={form.message}
               onChange={(e) => setForm({ ...form, message: e.target.value })}
               required

@@ -1,7 +1,7 @@
 import React from "react";
 import { Plus, Edit3, Trash2, Star, BadgeCheck } from "lucide-react";
 import { MetaControls, isShown } from "./AdminMetaControls";
-import { Certification } from "../../types";
+import { Certification, CERT_CATEGORIES, certCategoryOf } from "../../types";
 
 interface AdminCertificationsTabProps {
   certifications: Certification[];
@@ -54,7 +54,12 @@ export const AdminCertificationsTab: React.FC<AdminCertificationsTabProps> = ({
                       {c.credentialUrl && <BadgeCheck size={13} className="text-emerald-500" aria-label="Ada link verifikasi" />}
                     </span>
                   </td>
-                  <td className="px-6 py-3">{c.issuer}</td>
+                  <td className="px-6 py-3">
+                    {c.issuer}
+                    <span className="ml-2 px-2 py-0.5 rounded-full bg-slate-100 dark:bg-zinc-800 text-[10px] font-bold text-slate-500">
+                      {CERT_CATEGORIES.find((k) => k.id === certCategoryOf(c))!.label[0]}
+                    </span>
+                  </td>
                   <td className="px-6 py-3 text-center">
                     <div className="flex items-center justify-center gap-1">
                       <MetaControls collection="certifications" items={certifications} item={c} />

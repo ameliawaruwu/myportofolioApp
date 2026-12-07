@@ -11,3 +11,6 @@ coverage/
 
 # Local data backups (content now lives in MySQL)
 data/
+
+# Offline translation model (downloaded on first use)
+models/

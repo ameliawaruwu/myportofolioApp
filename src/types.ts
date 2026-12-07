@@ -59,7 +59,21 @@ export interface Certification extends CmsMeta {
   featured?: boolean; // Highlighted on the Home collage card
   imageUrl?: string; // Optional certificate image
   issuedAt?: string; // YYYY-MM
+  category?: CertCategory; // missing on older entries = "certification"
 }
+
+/** What kind of achievement a certificate entry is. */
+export type CertCategory = "certification" | "bootcamp" | "competition";
+export const CERT_CATEGORIES: { id: CertCategory; label: [string, string] }[] = [
+  { id: "certification", label: ["Sertifikasi", "Certification"] },
+  { id: "bootcamp", label: ["Bootcamp & Pelatihan", "Bootcamp & Training"] },
+  { id: "competition", label: ["Lomba & Penghargaan", "Competition & Award"] },
+];
+export const certCategoryLabel = (c: { category?: string }, lang: "id" | "en"): string =>
+  CERT_CATEGORIES.find((k) => k.id === certCategoryOf(c))!.label[lang === "id" ? 0 : 1];
+
+export const certCategoryOf = (c: { category?: string }): CertCategory =>
+  c.category === "bootcamp" || c.category === "competition" ? c.category : "certification";
 
 export interface CustomSectionItem {
   id: string;
@@ -114,6 +128,8 @@ export interface ProfileSettings {
   contactGithub?: string;
   contactInstagram?: string;
   footerQuote?: MultilingualText;
+  /** Languages spoken, comma separated per locale, e.g. { id: "Indonesia, Inggris", en: "Indonesian, English" } */
+  languages?: MultilingualText;
 }
 
 export interface AuthResponse {

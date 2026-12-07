@@ -14,6 +14,7 @@ import multer from "multer";
 import { createServer as createViteServer } from "vite";
 import { DB_NAME, initDatabase, loadDB, migrateFromJsonIfEmpty, saveDB } from "./db";
 import { isCdnEnabled, uploadToCdn } from "./cdn";
+import { warmUpTranslator } from "./translate";
 
 // Define extend interface for Request to store user from JWT
 interface AuthenticatedRequest extends Request {
@@ -54,6 +55,36 @@ function recordLoginFail(key: string) {
   else entry.count++;
 }
 
+/** Logs the real error on the server and sends the browser a generic message (no SQL/internal details). */
+function sendServerError(res: Response, err: unknown) {
+  console.error("[api]", err);
+  if (!res.headersSent) res.status(500).json({ error: "Terjadi kesalahan pada server" });
+}
+
+// Public contact form: max 5 messages per IP per hour, with length limits.
+const CONTACT_WINDOW_MS = 60 * 60 * 1000;
+const CONTACT_MAX = 5;
+const contactHits = new Map<string, { count: number; first: number }>();
+const EMAIL_RE = /^[^\s@]{1,64}@[^\s@]{1,255}\.[^\s@]{2,}$/;
+
+// Drop stale rate-limit entries so the maps can't grow without bound.
+setInterval(() => {
+  const now = Date.now();
+  for (const [k, v] of loginFails) if (now - v.first > LOGIN_WINDOW_MS) loginFails.delete(k);
+  for (const [k, v] of contactHits) if (now - v.first > CONTACT_WINDOW_MS) contactHits.delete(k);
+}, 10 * 60 * 1000).unref();
+
+// Only real image types may be uploaded; the stored extension comes from this list,
+// never from the client's file name (so "x.html" sent as image/png can't become a page).
+const IMAGE_TYPES: Record<string, string> = {
+  "image/jpeg": ".jpg",
+  "image/png": ".png",
+  "image/gif": ".gif",
+  "image/webp": ".webp",
+  "image/avif": ".avif",
+  "image/svg+xml": ".svg",
+};
+
 // Uploads are kept in memory, then sent to the CDN (or written to
 // public/uploads when the CDN is not configured) by storeUpload().
 const uploadDir = path.join(process.cwd(), "public", "uploads");
@@ -65,7 +96,7 @@ const storage = multer.memoryStorage();
 
 /** Saves an uploaded image and returns the URL to store in the database. */
 async function storeUpload(file: Express.Multer.File): Promise<string> {
-  const ext = path.extname(file.originalname).toLowerCase();
+  const ext = IMAGE_TYPES[file.mimetype] || ".bin";
   const name = Date.now() + "-" + Math.round(Math.random() * 1e9) + ext;
   if (isCdnEnabled()) {
     return uploadToCdn(file.buffer, name, file.mimetype || "application/octet-stream");
@@ -78,10 +109,10 @@ const upload = multer({
   storage,
   limits: { fileSize: 5 * 1024 * 1024 }, // 5MB limit
   fileFilter: (req, file, cb) => {
-    if (file.mimetype.startsWith("image/") || file.originalname.endsWith(".svg") || file.mimetype.includes("svg")) {
+    if (file.mimetype in IMAGE_TYPES) {
       cb(null, true);
     } else {
-      cb(new Error("Only images and SVGs are allowed"));
+      cb(new Error("Hanya file gambar (JPG, PNG, GIF, WEBP, AVIF, SVG) yang diizinkan"));
     }
   },
 });
@@ -113,17 +144,43 @@ async function startServer() {
   const app = express();
 
   // Basic Middleware
-  app.use(cors());
-  app.use(express.json({ limit: "10mb" }));
-  app.use(express.urlencoded({ extended: true, limit: "10mb" }));
+  app.disable("x-powered-by");
+  // Basic security headers (no extra dependency needed).
+  app.use((req, res, next) => {
+    res.setHeader("X-Content-Type-Options", "nosniff");
+    res.setHeader("X-Frame-Options", "SAMEORIGIN");
+    res.setHeader("Referrer-Policy", "strict-origin-when-cross-origin");
+    res.setHeader("Permissions-Policy", "camera=(), microphone=(), geolocation=()");
+    if (process.env.NODE_ENV === "production") {
+      res.setHeader("Strict-Transport-Security", "max-age=15552000; includeSubDomains");
+    }
+    next();
+  });
+  // The site and its API share one origin, so cross-origin access is off unless
+  // CORS_ORIGIN (comma-separated list) is set in .env.
+  if (process.env.CORS_ORIGIN) {
+    app.use(cors({ origin: process.env.CORS_ORIGIN.split(",").map((o) => o.trim()) }));
+  }
+  app.use(express.json({ limit: "1mb" }));
+  app.use(express.urlencoded({ extended: true, limit: "1mb" }));
 
-  // Static directory for uploaded files
-  app.use("/uploads", express.static(uploadDir));
+  // Static directory for uploaded files. Uploaded files are never run as a page:
+  // the sandbox CSP stops scripts inside an uploaded SVG.
+  app.use(
+    "/uploads",
+    express.static(uploadDir, {
+      setHeaders: (res) => {
+        res.setHeader("Content-Security-Policy", "default-src 'none'; style-src 'unsafe-inline'; sandbox");
+      },
+    })
+  );
 
   // MySQL: create tables, import the old JSON file once, then seed defaults
   await initDatabase();
   await migrateFromJsonIfEmpty();
   await seedDatabaseIfEmpty();
+  // Load the offline translation model in the background (first run downloads it into ./models)
+  warmUpTranslator();
 
   // ---------------- PUBLIC API ENDPOINTS ----------------
 
@@ -165,7 +222,7 @@ async function startServer() {
       };
       res.json(fallback);
     } catch (err: any) {
-      res.status(500).json({ error: err.message });
+      sendServerError(res, err);
     }
   });
 
@@ -175,7 +232,7 @@ async function startServer() {
       const data = await loadDB();
       res.json(data.educations || []);
     } catch (err: any) {
-      res.status(500).json({ error: err.message });
+      sendServerError(res, err);
     }
   });
 
@@ -185,7 +242,7 @@ async function startServer() {
       const data = await loadDB();
       res.json(data.experiences || []);
     } catch (err: any) {
-      res.status(500).json({ error: err.message });
+      sendServerError(res, err);
     }
   });
 
@@ -195,7 +252,7 @@ async function startServer() {
       const data = await loadDB();
       res.json(data.skills || []);
     } catch (err: any) {
-      res.status(500).json({ error: err.message });
+      sendServerError(res, err);
     }
   });
 
@@ -205,7 +262,7 @@ async function startServer() {
       const data = await loadDB();
       res.json(data.certifications || []);
     } catch (err: any) {
-      res.status(500).json({ error: err.message });
+      sendServerError(res, err);
     }
   });
 
@@ -215,32 +272,52 @@ async function startServer() {
       const data = await loadDB();
       res.json(data.projects || []);
     } catch (err: any) {
-      res.status(500).json({ error: err.message });
+      sendServerError(res, err);
     }
   });
 
   // POST Submit Contact Form
   app.post("/api/contacts", async (req: Request, res: Response) => {
     try {
-      const { name, email, message } = req.body;
-      if (!name || !email || !message) {
+      const ip = req.ip || "unknown";
+      const hit = contactHits.get(ip);
+      if (hit && Date.now() - hit.first <= CONTACT_WINDOW_MS && hit.count >= CONTACT_MAX) {
+        res.status(429).json({ error: "Terlalu banyak pesan. Coba lagi nanti." });
+        return;
+      }
+
+      const { name, email, message } = req.body || {};
+      if (typeof name !== "string" || typeof email !== "string" || typeof message !== "string") {
         res.status(400).json({ error: "Name, email, and message are required" });
         return;
       }
+      const cleanName = name.trim();
+      const cleanEmail = email.trim();
+      const cleanMessage = message.trim();
+      if (!cleanName || !cleanEmail || !cleanMessage) {
+        res.status(400).json({ error: "Name, email, and message are required" });
+        return;
+      }
+      if (cleanName.length > 100 || cleanEmail.length > 254 || cleanMessage.length > 5000 || !EMAIL_RE.test(cleanEmail)) {
+        res.status(400).json({ error: "Data tidak valid (cek format email dan panjang pesan)" });
+        return;
+      }
+      if (!hit || Date.now() - hit.first > CONTACT_WINDOW_MS) contactHits.set(ip, { count: 1, first: Date.now() });
+      else hit.count++;
 
       const data = await loadDB();
       const newContact = {
         id: Date.now() + "-" + Math.round(Math.random() * 1e9),
-        name,
-        email,
-        message,
+        name: cleanName,
+        email: cleanEmail,
+        message: cleanMessage,
         createdAt: new Date().toISOString(),
       };
       data.contacts.push(newContact);
       await saveDB(data);
       res.status(201).json({ success: true, message: "Message submitted successfully" });
     } catch (err: any) {
-      res.status(500).json({ error: err.message });
+      sendServerError(res, err);
     }
   });
 
@@ -249,8 +326,8 @@ async function startServer() {
   // POST Login Admin
   app.post("/api/auth/login", async (req: Request, res: Response) => {
     try {
-      const { email, password } = req.body;
-      if (!email || !password) {
+      const { email, password } = req.body || {};
+      if (typeof email !== "string" || typeof password !== "string" || !email || !password || email.length > 254 || password.length > 200) {
         res.status(400).json({ error: "Email and password are required" });
         return;
       }
@@ -275,7 +352,7 @@ async function startServer() {
       const token = jwt.sign({ email: user.email }, JWT_SECRET, { expiresIn: TOKEN_TTL, algorithm: "HS256" });
       res.json({ token, user: { email: user.email } });
     } catch (err: any) {
-      res.status(500).json({ error: err.message });
+      sendServerError(res, err);
     }
   });
 
@@ -290,7 +367,7 @@ async function startServer() {
       }
       res.json({ user: { email: user.email } });
     } catch (err: any) {
-      res.status(500).json({ error: err.message });
+      sendServerError(res, err);
     }
   });
 
@@ -310,7 +387,7 @@ async function startServer() {
       await saveDB(data);
       res.json({ success: true, message: "Profile settings updated successfully" });
     } catch (err: any) {
-      res.status(500).json({ error: err.message });
+      sendServerError(res, err);
     }
   });
 
@@ -369,7 +446,7 @@ async function startServer() {
         await saveDB(data);
         res.status(201).json(newProject);
       } catch (err: any) {
-        res.status(500).json({ error: err.message });
+        sendServerError(res, err);
       }
     }
   );
@@ -430,7 +507,7 @@ async function startServer() {
         await saveDB(data);
         res.json(updated);
       } catch (err: any) {
-        res.status(500).json({ error: err.message });
+        sendServerError(res, err);
       }
     }
   );
@@ -444,7 +521,7 @@ async function startServer() {
       await saveDB(data);
       res.json({ success: true, message: "Project deleted successfully" });
     } catch (err: any) {
-      res.status(500).json({ error: err.message });
+      sendServerError(res, err);
     }
   });
 
@@ -471,7 +548,7 @@ async function startServer() {
       await saveDB(data);
       res.status(201).json(newSkill);
     } catch (err: any) {
-      res.status(500).json({ error: err.message });
+      sendServerError(res, err);
     }
   });
 
@@ -493,7 +570,7 @@ async function startServer() {
       await saveDB(data);
       res.json(data.skills[idx]);
     } catch (err: any) {
-      res.status(500).json({ error: err.message });
+      sendServerError(res, err);
     }
   });
 
@@ -505,7 +582,7 @@ async function startServer() {
       await saveDB(data);
       res.json({ success: true, message: "Skill deleted successfully" });
     } catch (err: any) {
-      res.status(500).json({ error: err.message });
+      sendServerError(res, err);
     }
   });
 
@@ -529,7 +606,7 @@ async function startServer() {
       await saveDB(data);
       res.status(201).json(newEdu);
     } catch (err: any) {
-      res.status(500).json({ error: err.message });
+      sendServerError(res, err);
     }
   });
 
@@ -554,7 +631,7 @@ async function startServer() {
       await saveDB(data);
       res.json(data.educations[idx]);
     } catch (err: any) {
-      res.status(500).json({ error: err.message });
+      sendServerError(res, err);
     }
   });
 
@@ -566,7 +643,7 @@ async function startServer() {
       await saveDB(data);
       res.json({ success: true, message: "Education deleted successfully" });
     } catch (err: any) {
-      res.status(500).json({ error: err.message });
+      sendServerError(res, err);
     }
   });
 
@@ -592,7 +669,7 @@ async function startServer() {
       await saveDB(data);
       res.status(201).json(newExp);
     } catch (err: any) {
-      res.status(500).json({ error: err.message });
+      sendServerError(res, err);
     }
   });
 
@@ -619,7 +696,7 @@ async function startServer() {
       await saveDB(data);
       res.json(data.experiences[idx]);
     } catch (err: any) {
-      res.status(500).json({ error: err.message });
+      sendServerError(res, err);
     }
   });
 
@@ -631,14 +708,16 @@ async function startServer() {
       await saveDB(data);
       res.json({ success: true, message: "Experience deleted successfully" });
     } catch (err: any) {
-      res.status(500).json({ error: err.message });
+      sendServerError(res, err);
     }
   });
 
   // CRUD Certifications
+  // Certificate, bootcamp/training, or competition/award; anything else = certificate.
+  const certCategory = (v: unknown) => (v === "bootcamp" || v === "competition" ? v : "certification");
   app.post("/api/certifications", authenticateJWT, async (req: AuthenticatedRequest, res: Response) => {
     try {
-      const { title, issuer, credentialUrl, credentialId, featured, imageUrl, issuedAt } = req.body;
+      const { title, issuer, credentialUrl, credentialId, featured, imageUrl, issuedAt, category } = req.body;
       if (!title || !issuer) {
         res.status(400).json({ error: "Title and issuer are required" });
         return;
@@ -653,30 +732,31 @@ async function startServer() {
         featured: !!featured,
         imageUrl: imageUrl || "",
         issuedAt: issuedAt || "",
+        category: certCategory(category),
       };
       data.certifications.push(newCert);
       await saveDB(data);
       res.status(201).json(newCert);
     } catch (err: any) {
-      res.status(500).json({ error: err.message });
+      sendServerError(res, err);
     }
   });
 
   app.put("/api/certifications/:id", authenticateJWT, async (req: AuthenticatedRequest, res: Response) => {
     try {
       const { id } = req.params;
-      const { title, issuer, credentialUrl, credentialId, featured, imageUrl, issuedAt } = req.body;
+      const { title, issuer, credentialUrl, credentialId, featured, imageUrl, issuedAt, category } = req.body;
       const data = await loadDB();
       const idx = data.certifications.findIndex((c: any) => c.id === id);
       if (idx === -1) {
         res.status(404).json({ error: "Certification not found" });
         return;
       }
-      data.certifications[idx] = { ...data.certifications[idx], id, title, issuer, credentialUrl: credentialUrl || "", credentialId: credentialId || "", featured: !!featured, imageUrl: imageUrl || "", issuedAt: issuedAt || "" };
+      data.certifications[idx] = { ...data.certifications[idx], id, title, issuer, credentialUrl: credentialUrl || "", credentialId: credentialId || "", featured: !!featured, imageUrl: imageUrl || "", issuedAt: issuedAt || "", category: certCategory(category) };
       await saveDB(data);
       res.json(data.certifications[idx]);
     } catch (err: any) {
-      res.status(500).json({ error: err.message });
+      sendServerError(res, err);
     }
   });
 
@@ -688,7 +768,7 @@ async function startServer() {
       await saveDB(data);
       res.json({ success: true, message: "Certification deleted successfully" });
     } catch (err: any) {
-      res.status(500).json({ error: err.message });
+      sendServerError(res, err);
     }
   });
 
@@ -698,7 +778,7 @@ async function startServer() {
       const data = await loadDB();
       res.json(data.contacts || []);
     } catch (err: any) {
-      res.status(500).json({ error: err.message });
+      sendServerError(res, err);
     }
   });
 
@@ -711,7 +791,7 @@ async function startServer() {
       await saveDB(data);
       res.json({ success: true, message: "Message deleted successfully" });
     } catch (err: any) {
-      res.status(500).json({ error: err.message });
+      sendServerError(res, err);
     }
   });
 
@@ -761,7 +841,7 @@ async function startServer() {
       const data = await loadDB();
       res.json(data.customSections || []);
     } catch (err: any) {
-      res.status(500).json({ error: err.message });
+      sendServerError(res, err);
     }
   });
 
@@ -794,7 +874,7 @@ async function startServer() {
       await saveDB(data);
       res.status(201).json(section);
     } catch (err: any) {
-      res.status(500).json({ error: err.message });
+      sendServerError(res, err);
     }
   });
 
@@ -816,7 +896,7 @@ async function startServer() {
       await saveDB(data);
       res.json(updated);
     } catch (err: any) {
-      res.status(500).json({ error: err.message });
+      sendServerError(res, err);
     }
   });
 
@@ -828,7 +908,7 @@ async function startServer() {
       await saveDB(data);
       res.json({ success: true });
     } catch (err: any) {
-      res.status(500).json({ error: err.message });
+      sendServerError(res, err);
     }
   });
 
@@ -853,7 +933,7 @@ async function startServer() {
       await saveDB(data);
       res.json({ success: true });
     } catch (err: any) {
-      res.status(500).json({ error: err.message });
+      sendServerError(res, err);
     }
   });
 
@@ -875,7 +955,7 @@ async function startServer() {
       await saveDB(data);
       res.json(item);
     } catch (err: any) {
-      res.status(500).json({ error: err.message });
+      sendServerError(res, err);
     }
   });
 
@@ -891,6 +971,23 @@ async function startServer() {
     } catch (err: any) {
       console.error("Upload failed:", err.message);
       res.status(502).json({ error: err.message || "Gagal mengunggah gambar" });
+    }
+  });
+
+  // API errors thrown outside the handlers (bad JSON, too-large body, rejected upload)
+  // get a short JSON answer instead of Express's default page with a stack trace.
+  app.use("/api", (err: any, req: Request, res: Response, next: NextFunction) => {
+    if (res.headersSent) return next(err);
+    if (err instanceof multer.MulterError) {
+      res.status(400).json({ error: err.code === "LIMIT_FILE_SIZE" ? "Ukuran file maksimal 5MB" : "Upload tidak valid" });
+    } else if (err?.type === "entity.too.large") {
+      res.status(413).json({ error: "Data terlalu besar" });
+    } else if (err?.type === "entity.parse.failed") {
+      res.status(400).json({ error: "Format data tidak valid" });
+    } else if (err instanceof Error && err.message.startsWith("Hanya file gambar")) {
+      res.status(400).json({ error: err.message });
+    } else {
+      sendServerError(res, err);
     }
   });
 

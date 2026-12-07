@@ -2,7 +2,7 @@ import React from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { X } from "lucide-react";
 import { ImageField } from "./ImageField";
-import { Project, Skill, Education } from "../../types";
+import { Project, Skill, Education, CERT_CATEGORIES } from "../../types";
 
 interface CmsModalProps {
   isOpen: boolean;
@@ -102,7 +102,7 @@ export const CmsModal: React.FC<CmsModalProps> = ({
               </div>
 
               {/* Multi-language inputs */}
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+              <div className="grid grid-cols-1 gap-4">
                 <div className="space-y-1">
                   <label className="text-xs font-bold text-slate-500">{t.placeholderDescId}</label>
                   <textarea
@@ -113,47 +113,18 @@ export const CmsModal: React.FC<CmsModalProps> = ({
                     className="w-full px-4 py-2 rounded-2xl border border-slate-200 dark:border-zinc-800 bg-transparent text-sm resize-none"
                   />
                 </div>
-                <div className="space-y-1">
-                  <label className="text-xs font-bold text-slate-500">{t.placeholderDescEn}</label>
-                  <textarea
-                    rows={3}
-                    required
-                    value={projectForm.descEn}
-                    onChange={(e) => setProjectForm({ ...projectForm, descEn: e.target.value })}
-                    className="w-full px-4 py-2 rounded-2xl border border-slate-200 dark:border-zinc-800 bg-transparent text-sm resize-none"
-                  />
-                </div>
               </div>
 
               {/* Image Options: Upload vs direct url */}
-              <div className="p-4 rounded-2xl border border-slate-200 dark:border-zinc-800 space-y-3">
-                <span className="text-xs font-bold text-slate-500 block">{t.imageFileLabel}</span>
-                <input
-                  type="file"
-                  accept="image/*"
-                  onChange={(e) => {
-                    if (e.target.files && e.target.files[0]) {
-                      setProjectFile(e.target.files[0]);
-                    }
-                  }}
-                  className="text-xs cursor-pointer block"
-                />
-                <div className="relative flex items-center justify-center my-2 text-xs text-slate-400">
-                  <span className="border-t border-slate-200 dark:border-zinc-800 w-full" />
-                  <span className="px-2 shrink-0">OR</span>
-                  <span className="border-t border-slate-200 dark:border-zinc-800 w-full" />
-                </div>
-                <div className="space-y-1">
-                  <label className="text-xs font-bold text-slate-500">{t.imageUrlLabel}</label>
-                  <input
-                    type="text"
-                    value={projectForm.imageUrl}
-                    onChange={(e) => setProjectForm({ ...projectForm, imageUrl: e.target.value })}
-                    className="w-full px-4 py-2.5 rounded-2xl border border-slate-200 dark:border-zinc-800 bg-transparent text-sm"
-                    placeholder="https://images.unsplash.com/..."
-                  />
-                </div>
-              </div>
+              <ImageField
+                label={t.imageFileLabel}
+                shape="wide"
+                value={projectForm.imageUrl}
+                onChange={(url) => {
+                  setProjectFile(null);
+                  setProjectForm((f: any) => ({ ...f, imageUrl: url }));
+                }}
+              />
 
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                 <div className="space-y-1">
@@ -251,6 +222,7 @@ export const CmsModal: React.FC<CmsModalProps> = ({
                   <option value="Frontend">Frontend</option>
                   <option value="Backend">Backend</option>
                   <option value="Tools">Tools</option>
+                  <option value="Soft Skills">Soft Skills</option>
                   <option value="Others">Others</option>
                 </select>
               </div>
@@ -436,7 +408,7 @@ export const CmsModal: React.FC<CmsModalProps> = ({
                     onChange={(url) => setExpForm({ ...expForm, imageUrl: url })}
                   />
 
-                  <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                  <div className="grid grid-cols-1 gap-4">
                     <div className="space-y-1">
                       <label className="text-xs font-bold text-slate-500">{t.placeholderDescId}</label>
                       <textarea
@@ -444,16 +416,6 @@ export const CmsModal: React.FC<CmsModalProps> = ({
                         required
                         value={expForm.descId}
                         onChange={(e) => setExpForm({ ...expForm, descId: e.target.value })}
-                        className="w-full px-4 py-2 rounded-2xl border border-slate-200 dark:border-zinc-800 bg-transparent text-sm resize-none"
-                      />
-                    </div>
-                    <div className="space-y-1">
-                      <label className="text-xs font-bold text-slate-500">{t.placeholderDescEn}</label>
-                      <textarea
-                        rows={3}
-                        required
-                        value={expForm.descEn}
-                        onChange={(e) => setExpForm({ ...expForm, descEn: e.target.value })}
                         className="w-full px-4 py-2 rounded-2xl border border-slate-200 dark:border-zinc-800 bg-transparent text-sm resize-none"
                       />
                     </div>
@@ -518,6 +480,27 @@ export const CmsModal: React.FC<CmsModalProps> = ({
               </div>
 
               <div className="space-y-1">
+                <label className="text-xs font-bold text-slate-500">Jenis</label>
+                <div className="grid grid-cols-3 gap-2">
+                  {CERT_CATEGORIES.map((c) => (
+                    <button
+                      key={c.id}
+                      type="button"
+                      onClick={() => setCertForm({ ...certForm, category: c.id })}
+                      className={`px-3 py-2 rounded-2xl border text-xs font-bold transition-colors cursor-pointer ${
+                        (certForm.category || "certification") === c.id
+                          ? "border-blue-500 bg-blue-50 dark:bg-blue-500/10 text-blue-700 dark:text-blue-200"
+                          : "border-slate-200 dark:border-zinc-800 text-slate-500 hover:border-blue-300"
+                      }`}
+                    >
+                      {c.label[0]}
+                    </button>
+                  ))}
+                </div>
+                <p className="text-[11px] text-slate-400">Sertifikasi: Oracle, AWS, Dicoding. Bootcamp: program pelatihan. Lomba: juara, finalis, peserta kompetisi.</p>
+              </div>
+
+              <div className="space-y-1">
                 <label className="text-xs font-bold text-slate-500">{t.placeholderIssuer}</label>
                 <input
                   type="text"
@@ -577,6 +560,7 @@ export const CmsModal: React.FC<CmsModalProps> = ({
 
               <ImageField
                 label="Gambar sertifikat (opsional)"
+                shape="wide"
                 value={certForm.imageUrl || ""}
                 onChange={(url) => setCertForm({ ...certForm, imageUrl: url })}
               />

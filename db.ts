@@ -14,6 +14,7 @@
 import fs from "fs";
 import path from "path";
 import mysql, { Pool, PoolConnection, RowDataPacket } from "mysql2/promise";
+import { translateDeep } from "./translate";
 
 export interface DBData {
   users: Array<any>;
@@ -54,6 +55,8 @@ function getPool(): Pool {
       password: process.env.DB_PASSWORD || "",
       database: DB_NAME,
       charset: "utf8mb4",
+      // Never allow "a; DROP TABLE ..." style stacked queries.
+      multipleStatements: false,
       waitForConnections: true,
       connectionLimit: 10,
     });
@@ -156,15 +159,17 @@ export async function loadDB(): Promise<DBData> {
 let writeQueue: Promise<unknown> = Promise.resolve();
 
 /** Persists every change made to `data` since it came out of `loadDB()`. */
-export function saveDB(data: DBData): Promise<void> {
-  const run = writeQueue.then(() => writeChanges(data));
+export function saveDB(data: DBData, opts: { translate?: boolean } = {}): Promise<void> {
+  const run = writeQueue.then(() => writeChanges(data, opts.translate !== false));
   writeQueue = run.catch(() => undefined);
   return run;
 }
 
-async function writeChanges(data: DBData): Promise<void> {
+async function writeChanges(data: DBData, translate: boolean): Promise<void> {
   const snap = snapshots.get(data);
   if (!snap) throw new Error("saveDB() needs an object returned by loadDB()");
+
+  if (translate) await autoTranslateChanged(data, snap);
 
   const conn = await getPool().getConnection();
   try {
@@ -183,6 +188,22 @@ async function writeChanges(data: DBData): Promise<void> {
   }
   // The object now matches MySQL; a second save of it should write nothing.
   snapshots.set(data, snapshotOf(data));
+}
+
+/**
+ * The admin writes Indonesian only: before saving, the English side of every
+ * { id, en } field in each changed row is (re)generated from the Indonesian.
+ */
+async function autoTranslateChanged(data: DBData, snap: Snapshot) {
+  for (const [key, value] of Object.entries(data.profileSettings)) {
+    if (snap.profileSettings.get(key) !== JSON.stringify(value)) await translateDeep(value);
+  }
+  for (const key of COLLECTIONS) {
+    if (key === "contacts") continue;
+    for (const item of data[key] || []) {
+      if (snap.collections[key].get(String(item.id)) !== JSON.stringify(item)) await translateDeep(item);
+    }
+  }
 }
 
 function snapshotOf(data: DBData): Snapshot {

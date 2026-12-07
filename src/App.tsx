@@ -40,7 +40,9 @@ import {
   MessageSquare,
   Save,
   Search,
-  ArrowLeft
+  ArrowLeft,
+  House,
+  FolderKanban,
 } from "lucide-react";
 import { api, AUTH_EXPIRED_EVENT } from "./lib/api";
 import { translations, Language, Theme } from "./lib/translations";
@@ -56,7 +58,7 @@ import {
   Experience,
   Certification,
   Contact,
-  ProfileSettings, CustomSection } from "./types";
+  ProfileSettings, CustomSection, CertCategory } from "./types";
 import {
   BentoSkeleton,
   TimelineSkeleton,
@@ -68,12 +70,14 @@ import { AboutPhotoCarousel, convertDriveToDirectImage, getSkillIconUrl } from "
 // Everything below the first screen (and the whole admin panel) is split into
 // separate chunks so the landing page opens with less JavaScript.
 const landing = () => import("./components/landing/LandingSections");
-const SkillsSection = lazy(() => landing().then((m) => ({ default: m.SkillsSection })));
-const ExperienceSection = lazy(() => landing().then((m) => ({ default: m.ExperienceSection })));
 const ProjectsSection = lazy(() => landing().then((m) => ({ default: m.ProjectsSection })));
-const CertificationsSection = lazy(() => landing().then((m) => ({ default: m.CertificationsSection })));
 const ContactSection = lazy(() => landing().then((m) => ({ default: m.ContactSection })));
 const FooterSection = lazy(() => landing().then((m) => ({ default: m.FooterSection })));
+const detailPages = () => import("./components/landing/DetailPages");
+const SkillsPage = lazy(() => detailPages().then((m) => ({ default: m.SkillsPage })));
+const CertificationsPage = lazy(() => detailPages().then((m) => ({ default: m.CertificationsPage })));
+const EducationPage = lazy(() => detailPages().then((m) => ({ default: m.EducationPage })));
+const ExperienceCard = lazy(() => detailPages().then((m) => ({ default: m.ExperienceCard })));
 const AdminDashboard = lazy(() => import("./components/admin/AdminDashboard").then((m) => ({ default: m.AdminDashboard })));
 const CmsModal = lazy(() => import("./components/admin/CmsModal").then((m) => ({ default: m.CmsModal })));
 
@@ -115,13 +119,12 @@ const AWLogo = ({ className = "w-8 h-8" }: { className?: string }) => (
   </svg>
 );
 
-// Standard portfolio menu. Each item also stays highlighted while scrolling
-// through the sections listed in `covers` (they are not in the menu themselves).
+// Portfolio menu: Home holds all general info (education, experience, skills,
+// certificates); below it come only Projects and Contact. Each item also stays
+// highlighted while scrolling through the sections listed in `covers`.
 const reboundNavItems: { id: string; labelId: string; labelEn: string; covers?: string[] }[] = [
   { id: "home", labelId: "Beranda", labelEn: "Home" },
   { id: "projects", labelId: "Proyek", labelEn: "Projects" },
-  { id: "skills", labelId: "Keahlian", labelEn: "Skills" },
-  { id: "resume", labelId: "Pengalaman", labelEn: "Experience", covers: ["certifications"] },
   { id: "contact", labelId: "Kontak", labelEn: "Contact" },
 ];
 
@@ -438,6 +441,8 @@ const getProfileFormState = (p: ProfileSettings) => ({
   contactInstagram: p.contactInstagram ?? "",
   footerQuoteId: p.footerQuote?.id || "Berkomitmen pada arsitektur bersih berkinerja tinggi",
   footerQuoteEn: p.footerQuote?.en || "Dedicated to high-performance clean architecture",
+  languagesId: p.languages?.id ?? "",
+  languagesEn: p.languages?.en ?? "",
 });
 
 export default function App() {
@@ -452,7 +457,7 @@ export default function App() {
   });
 
   // Active view: 'public' | 'projects' | 'experiences' | 'login' | 'admin'
-  const [view, setView] = useState<"public" | "projects" | "experiences" | "login" | "admin">("public");
+  const [view, setView] = useState<"public" | "projects" | "experiences" | "skills" | "certifications" | "education" | "login" | "admin">("public");
   const [activeSection, setActiveSection] = useState("home");
 
 
@@ -514,10 +519,10 @@ export default function App() {
   const certifications = cmsList<Certification>(allCertifications);
   const customSections = cmsList<CustomSection>(allCustomSections);
 
-  // Custom sections are rendered between Certifications and Contact, so they
-  // fall under the "Experience" menu item rather than adding more menu entries.
+  // Custom sections are rendered between Projects and Contact, so they fall
+  // under the "Projects" menu item rather than adding more menu entries.
   const navItems = reboundNavItems.map((i) =>
-    i.id === "resume" ? { ...i, covers: [...(i.covers || []), ...customSections.map((c) => c.slug)] } : i
+    i.id === "projects" ? { ...i, covers: [...(i.covers || []), ...customSections.map((c) => c.slug)] } : i
   );
   const navItemsRef = useRef(navItems);
   navItemsRef.current = navItems;
@@ -634,7 +639,7 @@ export default function App() {
     endDate: "",
     imageUrl: "",
   });
-  const [certForm, setCertForm] = useState({ title: "", issuer: "", credentialUrl: "", credentialId: "", featured: false, imageUrl: "", issuedAt: "" });
+  const [certForm, setCertForm] = useState({ title: "", issuer: "", credentialUrl: "", credentialId: "", featured: false, imageUrl: "", issuedAt: "", category: "certification" });
   const [profileForm, setProfileForm] = useState(() => getProfileFormState(profile));
 
   const [cmsSubmitting, setCmsSubmitting] = useState(false);
@@ -736,6 +741,12 @@ export default function App() {
           ? `${lang === "id" ? "Proyek" : "Projects"} · ${name}`
           : view === "experiences"
             ? `${lang === "id" ? "Pengalaman" : "Experience"} · ${name}`
+            : view === "skills"
+              ? `${lang === "id" ? "Keahlian" : "Skills"} · ${name}`
+              : view === "certifications"
+                ? `${lang === "id" ? "Sertifikat & Prestasi" : "Certificates & Awards"} · ${name}`
+                : view === "education"
+                  ? `${lang === "id" ? "Pendidikan" : "Education"} · ${name}`
             : `${name} · Portfolio`;
   }, [profile.fullName, view, lang]);
 
@@ -1013,9 +1024,10 @@ export default function App() {
           featured: !!entity.featured,
           imageUrl: entity.imageUrl || "",
           issuedAt: entity.issuedAt || "",
+          category: entity.category || "certification",
         });
       } else {
-        setCertForm({ title: "", issuer: "", credentialUrl: "", credentialId: "", featured: false, imageUrl: "", issuedAt: "" });
+        setCertForm({ title: "", issuer: "", credentialUrl: "", credentialId: "", featured: false, imageUrl: "", issuedAt: "", category: "certification" });
       }
     }
 
@@ -1052,6 +1064,7 @@ export default function App() {
         contactGithub: profileForm.contactGithub,
         contactInstagram: profileForm.contactInstagram,
         footerQuote: { id: profileForm.footerQuoteId, en: profileForm.footerQuoteEn },
+        languages: { id: profileForm.languagesId, en: profileForm.languagesEn },
       };
       await api.updateProfile(payload);
       setProfile(payload);
@@ -1135,6 +1148,7 @@ export default function App() {
           featured: certForm.featured,
           imageUrl: certForm.imageUrl || "",
           issuedAt: certForm.issuedAt || "",
+          category: certForm.category as CertCategory,
         };
         if (cmsActionType === "add") {
           const added = await api.createCertification(payload);
@@ -1182,6 +1196,12 @@ export default function App() {
     }
   };
 
+  /** Leaves a detail page and lands back on the Home collage. */
+  const backToHome = () => {
+    setView("public");
+    setTimeout(() => scrollToSection("home"), 100);
+  };
+
   // Categorize skills helper
   const groupedSkills = skills.reduce((acc: Record<string, Skill[]>, skill) => {
     const cat = skill.category || "Others";
@@ -1204,7 +1224,7 @@ export default function App() {
   });
 
   return (
-    <div className="min-h-screen font-sans transition-all duration-300 bg-pastel-wash text-slate-900 dark:bg-[#1e1424] dark:text-slate-100">
+    <div className={`min-h-screen font-sans transition-all duration-300 ${view === "public" ? "pb-24 lg:pb-0" : ""} bg-pastel-wash text-slate-900 dark:bg-[#1e1424] dark:text-slate-100`}>
       {/* ---------------- NAVIGATION NAVBAR ---------------- */}
       {showLoader && <LoadingScreen name={profile.fullName?.trim() || "Amelia Waruwu"} onDone={finishLoader} />}
       {view !== "admin" && view !== "login" && <CustomCursor />}
@@ -1295,11 +1315,11 @@ export default function App() {
             </button>
 
             {/* Admin/Login/Logout Switch */}
-            {view === "projects" || view === "experiences" ? (
+            {view === "projects" || view === "experiences" || view === "skills" || view === "certifications" || view === "education" ? (
               <button
                 onClick={() => {
                   setView("public");
-                  setTimeout(() => scrollToSection(view === "projects" ? "projects" : "resume"), 100);
+                  setTimeout(() => scrollToSection(view === "projects" ? "projects" : "home"), 100);
                 }}
                 className="px-4 py-2 rounded-full text-xs font-bold border border-blue-500/30 bg-blue-50 dark:bg-blue-950/40 text-blue-600 dark:text-sky-300 hover:bg-blue-100 dark:hover:bg-blue-950/70 transition-colors flex items-center gap-1.5 shadow-2xs cursor-pointer"
               >
@@ -1334,11 +1354,19 @@ export default function App() {
           </div>
         </div>
 
-        {/* Mobile Segmented Scrolling Pill - border-0 & shadow-none to prevent double border */}
-        {view === "public" && (
-          <div className="flex lg:hidden items-center gap-1 overflow-x-auto scrollbar-none py-1.5 px-2 mt-2 bg-white/70 dark:bg-[#2f2139]/80 rounded-full border border-blue-100 dark:border-blue-500/20 shadow-sm shadow-blue-200/40 backdrop-blur max-w-full justify-start sm:justify-center transition-all duration-300">
+      </motion.nav>
+
+      {/* Mobile bottom navigation: always within thumb reach */}
+      {view === "public" && (
+        <nav
+          aria-label={lang === "id" ? "Navigasi utama" : "Main navigation"}
+          className="lg:hidden fixed bottom-3 inset-x-3 z-50 mx-auto max-w-md"
+          style={{ paddingBottom: "env(safe-area-inset-bottom)" }}
+        >
+          <div className="grid grid-cols-3 gap-1 p-1.5 rounded-full bg-white/90 dark:bg-[#1e1424]/90 border border-blue-100 dark:border-blue-500/20 shadow-xl shadow-blue-500/10 dark:shadow-black/30 backdrop-blur-2xl">
             {navItems.map((item) => {
               const isActive = activeSection === item.id;
+              const Icon = item.id === "home" ? House : item.id === "projects" ? FolderKanban : Mail;
               return (
                 <button
                   key={item.id}
@@ -1346,25 +1374,31 @@ export default function App() {
                     setActiveSection(item.id);
                     scrollToSection(item.id);
                   }}
-                  className={`px-3.5 py-2 sm:py-2.5 rounded-full text-[11px] font-bold leading-normal whitespace-nowrap transition-all duration-300 ${
+                  aria-current={isActive ? "page" : undefined}
+                  className={`flex flex-col items-center justify-center gap-0.5 rounded-full py-1.5 text-[11px] font-bold transition-colors ${
                     isActive
-                      ? "bg-gradient-to-r from-blue-600 to-sky-600 text-white shadow-md shadow-blue-500/30 scale-105"
-                      : "text-slate-600 dark:text-slate-300 hover:text-blue-700 dark:hover:text-white hover:bg-blue-50 dark:hover:bg-blue-500/10 border-0 shadow-none"
+                      ? "bg-gradient-to-r from-blue-600 to-sky-600 text-white shadow-md shadow-blue-500/30"
+                      : "text-slate-600 dark:text-slate-300 hover:text-blue-700 dark:hover:text-white"
                   }`}
                 >
-                  {lang === "id" ? item.labelId : item.labelEn}
+                  <Icon size={18} />
+                  <span>{lang === "id" ? item.labelId : item.labelEn}</span>
                 </button>
               );
             })}
           </div>
-        )}
-      </motion.nav>
+        </nav>
+      )}
 
       {/* ---------------- PUBLIC PORTFOLIO VIEW ---------------- */}
       {view === "public" && (
         <main className="overflow-x-hidden">
           <HomeSection
             onContact={() => scrollToSection("contact")}
+            onOpenDetail={(page) => {
+              setView(page);
+              window.scrollTo({ top: 0, behavior: "smooth" });
+            }}
             profile={profile}
             educations={educations}
             experiences={experiences}
@@ -1382,16 +1416,6 @@ export default function App() {
               window.scrollTo({ top: 0, behavior: "smooth" });
             }}
           />
-          <SkillsSection groupedSkills={groupedSkills} lang={lang} />
-          <ExperienceSection
-            experiences={experiences}
-            lang={lang}
-            onSeeAll={() => {
-              setView("experiences");
-              window.scrollTo({ top: 0, behavior: "smooth" });
-            }}
-          />
-          <CertificationsSection certifications={certifications} lang={lang} />
 
           {/* CUSTOM CMS SECTIONS */}
           <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-24">
@@ -1673,7 +1697,7 @@ export default function App() {
 
       {/* ---------------- DEDICATED ALL EXPERIENCES VIEW ---------------- */}
       {view === "experiences" && (
-        <main className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 py-10 sm:py-16 space-y-12 animate-fadeIn">
+        <main className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-10 sm:py-16 space-y-8 animate-fadeIn">
           {/* Top Back Navigation Bar & Header */}
           <div className="space-y-6 border-b border-slate-200 dark:border-blue-500/20 pb-8">
             <motion.button
@@ -1681,7 +1705,7 @@ export default function App() {
               whileTap={{ scale: 0.96 }}
               onClick={() => {
                 setView("public");
-                setTimeout(() => scrollToSection("resume"), 100);
+                setTimeout(() => scrollToSection("home"), 100);
               }}
               className="inline-flex items-center gap-2 px-5 py-2.5 rounded-full bg-slate-100 dark:bg-[#2f2139] text-slate-700 dark:text-sky-300 hover:bg-slate-200 dark:hover:bg-blue-950/80 font-extrabold text-xs sm:text-sm transition-all shadow-sm cursor-pointer"
             >
@@ -1747,9 +1771,10 @@ export default function App() {
               <p className="text-base font-bold text-slate-500 dark:text-zinc-400">{t.noData}</p>
             </div>
           ) : (
-            <div className="relative pl-6 sm:pl-8 border-l-2 border-blue-500/30 dark:border-blue-400/20 ml-2 sm:ml-4 space-y-10">
-              {experiences
-                .filter((exp) => {
+            <Suspense fallback={<TimelineSkeleton />}>
+              <div className="grid md:grid-cols-2 gap-5">
+                {experiences
+                  .filter((exp) => {
                   if (!experienceSearchQuery) return true;
                   const q = experienceSearchQuery.toLowerCase();
                   return (
@@ -1758,76 +1783,36 @@ export default function App() {
                     textVal(exp.description).toLowerCase().includes(q)
                   );
                 })
-                .map((exp, idx) => (
-                  <motion.div
-                    key={exp.id}
-                    initial={{ opacity: 0, x: -30 }}
-                    whileInView={{ opacity: 1, x: 0 }}
-                    viewport={{ once: true, margin: "-50px" }}
-                    transition={{ duration: 0.45, delay: idx * 0.1 }}
-                    whileHover={{ scale: 1.015, y: -4 }}
-                    className="relative group rounded-[26px] border border-slate-200/90 dark:border-blue-500/20 bg-white dark:bg-[#2a1d33]/90 p-6 sm:p-8 shadow-md hover:shadow-2xl hover:shadow-blue-500/15 hover:border-blue-500/60 dark:hover:border-blue-400/50 transition-all duration-300"
-                  >
-                    {/* Animated Glowing Timeline Node */}
-                    <div className="absolute left-[-33px] sm:left-[-41px] top-7 sm:top-8 w-6 h-6 rounded-full border-4 border-slate-50 dark:border-[#24182c] bg-gradient-to-tr from-blue-600 to-sky-400 group-hover:scale-125 transition-transform shadow-md shadow-blue-500/50 flex items-center justify-center">
-                      <div className="w-2 h-2 rounded-full bg-white animate-pulse" />
-                    </div>
-
-                    <div className="space-y-5">
-                      {/* Top Header: Logo + Job Title + Company */}
-                      <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-4">
-                        <div className="flex items-start gap-4">
-                          {/* Logo Box */}
-                          <div className="w-14 h-14 rounded-2xl border border-slate-200/80 dark:border-blue-500/30 bg-blue-50 dark:bg-blue-950/40 p-3 flex items-center justify-center text-blue-600 dark:text-blue-400 shrink-0 shadow-inner group-hover:rotate-6 transition-transform overflow-hidden">
-                            {exp.imageUrl ? <img src={exp.imageUrl} alt={exp.company} className="w-full h-full object-contain" /> : <Briefcase size={24} />}
-                          </div>
-                          <div className="space-y-1">
-                            {/* Nama Perusahaan (Font Bold) */}
-                            <p className="font-bold text-sm sm:text-base text-slate-700 dark:text-zinc-300 flex items-center gap-2">
-                              {exp.company}
-                            </p>
-                            {/* Posisi Pekerjaan */}
-                            <h4 className="font-sans font-extrabold text-xl sm:text-2xl bg-gradient-to-r from-blue-600 via-sky-600 to-cyan-500 dark:from-blue-400 dark:via-sky-300 dark:to-cyan-400 bg-clip-text text-transparent leading-snug">
-                              {exp.role}
-                            </h4>
-                          </div>
-                        </div>
-
-                        {/* Badge Periode Kerja Berbentuk Pill */}
-                        <div className="flex flex-wrap items-center gap-2 self-start">
-                          <span className="rounded-full px-4 py-1.5 text-xs font-bold bg-blue-50 dark:bg-blue-950/60 text-blue-700 dark:text-blue-300 border border-blue-200 dark:border-blue-800/40 shadow-xs">
-                            {exp.startDate} – {exp.endDate || "Present"}
-                          </span>
-                        </div>
-                      </div>
-
-                      {/* Daftar Tanggung Jawab / Deskripsi */}
-                      <div className="border-t border-slate-100 dark:border-blue-500/10 pt-4">
-                        <ul className="space-y-2.5">
-                          {parseBulletPoints(textVal(exp.description)).map((point, pIdx) => (
-                            <motion.li
-                              key={pIdx}
-                              initial={{ opacity: 0, y: 10 }}
-                              whileInView={{ opacity: 1, y: 0 }}
-                              transition={{ duration: 0.3, delay: pIdx * 0.08 }}
-                              className="flex items-start gap-3 text-xs sm:text-sm text-slate-600 dark:text-zinc-300 leading-relaxed font-sans"
-                            >
-                              <span className="w-2 h-2 rounded-full bg-gradient-to-r from-blue-600 to-sky-400 mt-1.5 shrink-0 shadow-sm shadow-blue-500/50" />
-                              <span>{point}</span>
-                            </motion.li>
-                          ))}
-                        </ul>
-                      </div>
-                    </div>
-                  </motion.div>
-                ))}
-            </div>
+                  .map((exp) => (
+                    <ExperienceCard
+                      key={exp.id}
+                      company={exp.company}
+                      role={exp.role}
+                      imageUrl={exp.imageUrl}
+                      startDate={exp.startDate}
+                      endDate={exp.endDate}
+                      current={!exp.endDate}
+                      points={parseBulletPoints(textVal(exp.description))}
+                      lang={lang}
+                    />
+                  ))}
+              </div>
+            </Suspense>
           )}
 
           <footer className="border-t border-slate-200 dark:border-blue-500/20 pt-8 text-center text-xs text-slate-500 dark:text-zinc-400">
             <p>© {new Date().getFullYear()} • Amel's Portfolio. Built with React & Tailwind CSS.</p>
           </footer>
         </main>
+      )}
+
+      {/* ---------------- DETAIL PAGES OPENED FROM THE HOME CARDS ---------------- */}
+      {(view === "skills" || view === "certifications" || view === "education") && (
+        <Suspense fallback={<SectionFallback />}>
+          {view === "skills" && <SkillsPage skills={skills} lang={lang} onBack={backToHome} />}
+          {view === "certifications" && <CertificationsPage certifications={certifications} lang={lang} onBack={backToHome} />}
+          {view === "education" && <EducationPage educations={educations} lang={lang} onBack={backToHome} />}
+        </Suspense>
       )}
 
       {/* ---------------- ADMIN LOGIN PANEL VIEW ---------------- */}

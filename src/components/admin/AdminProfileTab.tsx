@@ -1,5 +1,6 @@
 import React from "react";
 import { AlertCircle } from "lucide-react";
+import { ImageField, MultiImageField } from "./ImageField";
 
 interface AdminProfileTabProps {
   profileForm: any;
@@ -45,36 +46,21 @@ export const AdminProfileTab: React.FC<AdminProfileTabProps> = ({
                 placeholder="Amelia Waruwu"
               />
             </div>
-            <div className="space-y-1">
-              <label className="text-xs font-bold text-slate-500">URL Foto Profil Hero (*Google Drive / Link*)</label>
-              <input
-                type="url"
-                value={profileForm.avatarUrl}
-                onChange={(e) => setProfileForm({ ...profileForm, avatarUrl: e.target.value })}
-                className="w-full px-4 py-2.5 rounded-2xl border border-slate-200 dark:border-zinc-800 bg-transparent text-sm"
-                placeholder="https://drive.google.com/file/d/.../view"
-              />
-            </div>
+            <ImageField
+              label="Foto Profil Hero"
+              value={profileForm.avatarUrl}
+              onChange={(url) => setProfileForm((f: any) => ({ ...f, avatarUrl: url }))}
+            />
           </div>
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <div className="grid grid-cols-1 gap-4">
             <div className="space-y-1">
-              <label className="text-xs font-bold text-slate-500">Status Badge Hero (ID)</label>
+              <label className="text-xs font-bold text-slate-500">Status Badge Hero</label>
               <input
                 type="text"
                 value={profileForm.heroBadgeId}
                 onChange={(e) => setProfileForm({ ...profileForm, heroBadgeId: e.target.value })}
                 className="w-full px-4 py-2.5 rounded-2xl border border-slate-200 dark:border-zinc-800 bg-transparent text-sm"
                 placeholder="Tersedia untuk Kolaborasi"
-              />
-            </div>
-            <div className="space-y-1">
-              <label className="text-xs font-bold text-slate-500">Status Badge Hero (EN)</label>
-              <input
-                type="text"
-                value={profileForm.heroBadgeEn}
-                onChange={(e) => setProfileForm({ ...profileForm, heroBadgeEn: e.target.value })}
-                className="w-full px-4 py-2.5 rounded-2xl border border-slate-200 dark:border-zinc-800 bg-transparent text-sm"
-                placeholder="Available for Opportunities"
               />
             </div>
           </div>
@@ -85,7 +71,7 @@ export const AdminProfileTab: React.FC<AdminProfileTabProps> = ({
           <h3 className="text-xs font-bold uppercase tracking-wider text-blue-600 dark:text-sky-400 border-b border-blue-500/20 pb-2">
             2. Pengaturan Teks Hero Banner Utama
           </h3>
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <div className="grid grid-cols-1 gap-4">
             <div className="space-y-1">
               <label className="text-xs font-bold text-slate-500">{t.placeholderTitleId}</label>
               <input
@@ -96,18 +82,8 @@ export const AdminProfileTab: React.FC<AdminProfileTabProps> = ({
                 className="w-full px-4 py-2.5 rounded-2xl border border-slate-200 dark:border-zinc-800 bg-transparent text-sm"
               />
             </div>
-            <div className="space-y-1">
-              <label className="text-xs font-bold text-slate-500">{t.placeholderTitleEn}</label>
-              <input
-                type="text"
-                required
-                value={profileForm.heroTitleEn}
-                onChange={(e) => setProfileForm({ ...profileForm, heroTitleEn: e.target.value })}
-                className="w-full px-4 py-2.5 rounded-2xl border border-slate-200 dark:border-zinc-800 bg-transparent text-sm"
-              />
-            </div>
           </div>
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <div className="grid grid-cols-1 gap-4">
             <div className="space-y-1">
               <label className="text-xs font-bold text-slate-500">{t.placeholderSubId} (*Pisahkan dengan &*)</label>
               <input
@@ -115,16 +91,6 @@ export const AdminProfileTab: React.FC<AdminProfileTabProps> = ({
                 required
                 value={profileForm.heroSubtitleId}
                 onChange={(e) => setProfileForm({ ...profileForm, heroSubtitleId: e.target.value })}
-                className="w-full px-4 py-2.5 rounded-2xl border border-slate-200 dark:border-zinc-800 bg-transparent text-sm"
-              />
-            </div>
-            <div className="space-y-1">
-              <label className="text-xs font-bold text-slate-500">{t.placeholderSubEn} (*Split with &*)</label>
-              <input
-                type="text"
-                required
-                value={profileForm.heroSubtitleEn}
-                onChange={(e) => setProfileForm({ ...profileForm, heroSubtitleEn: e.target.value })}
                 className="w-full px-4 py-2.5 rounded-2xl border border-slate-200 dark:border-zinc-800 bg-transparent text-sm"
               />
             </div>
@@ -136,9 +102,9 @@ export const AdminProfileTab: React.FC<AdminProfileTabProps> = ({
           <h3 className="text-xs font-bold uppercase tracking-wider text-blue-600 dark:text-sky-400 border-b border-blue-500/20 pb-2">
             3. Ringkasan & Bio (About Me Section)
           </h3>
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <div className="grid grid-cols-1 gap-4">
             <div className="space-y-1">
-              <label className="text-xs font-bold text-slate-500">Judul Kartu Narasi (ID)</label>
+              <label className="text-xs font-bold text-slate-500">Judul Kartu Narasi</label>
               <input
                 type="text"
                 value={profileForm.aboutCardTitleId}
@@ -147,20 +113,10 @@ export const AdminProfileTab: React.FC<AdminProfileTabProps> = ({
                 placeholder="Narasi Amelia"
               />
             </div>
-            <div className="space-y-1">
-              <label className="text-xs font-bold text-slate-500">Judul Kartu Narasi (EN)</label>
-              <input
-                type="text"
-                value={profileForm.aboutCardTitleEn}
-                onChange={(e) => setProfileForm({ ...profileForm, aboutCardTitleEn: e.target.value })}
-                className="w-full px-4 py-2.5 rounded-2xl border border-slate-200 dark:border-zinc-800 bg-transparent text-sm"
-                placeholder="Amel's Narrative"
-              />
-            </div>
           </div>
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <div className="grid grid-cols-1 gap-4">
             <div className="space-y-1">
-              <label className="text-xs font-bold text-slate-500">Subjudul Kartu (ID)</label>
+              <label className="text-xs font-bold text-slate-500">Subjudul Kartu</label>
               <input
                 type="text"
                 value={profileForm.aboutCardSubtitleId}
@@ -169,18 +125,8 @@ export const AdminProfileTab: React.FC<AdminProfileTabProps> = ({
                 placeholder="Full-Stack Engineer & Frontend Specialist"
               />
             </div>
-            <div className="space-y-1">
-              <label className="text-xs font-bold text-slate-500">Subjudul Kartu (EN)</label>
-              <input
-                type="text"
-                value={profileForm.aboutCardSubtitleEn}
-                onChange={(e) => setProfileForm({ ...profileForm, aboutCardSubtitleEn: e.target.value })}
-                className="w-full px-4 py-2.5 rounded-2xl border border-slate-200 dark:border-zinc-800 bg-transparent text-sm"
-                placeholder="Full-Stack Engineer & Frontend Specialist"
-              />
-            </div>
           </div>
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <div className="grid grid-cols-1 gap-4">
             <div className="space-y-1">
               <label className="text-xs font-bold text-slate-500">{t.placeholderDescId}</label>
               <textarea
@@ -188,16 +134,6 @@ export const AdminProfileTab: React.FC<AdminProfileTabProps> = ({
                 required
                 value={profileForm.aboutMeId}
                 onChange={(e) => setProfileForm({ ...profileForm, aboutMeId: e.target.value })}
-                className="w-full px-4 py-2.5 rounded-2xl border border-slate-200 dark:border-zinc-800 bg-transparent text-sm resize-none"
-              />
-            </div>
-            <div className="space-y-1">
-              <label className="text-xs font-bold text-slate-500">{t.placeholderDescEn}</label>
-              <textarea
-                rows={4}
-                required
-                value={profileForm.aboutMeEn}
-                onChange={(e) => setProfileForm({ ...profileForm, aboutMeEn: e.target.value })}
                 className="w-full px-4 py-2.5 rounded-2xl border border-slate-200 dark:border-zinc-800 bg-transparent text-sm resize-none"
               />
             </div>
@@ -212,20 +148,12 @@ export const AdminProfileTab: React.FC<AdminProfileTabProps> = ({
               placeholder="https://drive.google.com/file/d/.../view?usp=sharing"
             />
           </div>
-          <div className="space-y-1.5 pt-1">
-            <label className="text-xs font-bold text-slate-500">
-              Foto Carousel Tentang Saya (URL Google Drive / Foto Langsung, 1 URL per baris)
-            </label>
-            <textarea
-              rows={3}
-              value={profileForm.aboutPhotosText}
-              onChange={(e) => setProfileForm({ ...profileForm, aboutPhotosText: e.target.value })}
-              className="w-full px-4 py-2.5 rounded-2xl border border-slate-200 dark:border-zinc-800 bg-transparent text-xs font-mono"
-              placeholder="https://drive.google.com/file/d/1a2b3c.../view&#10;https://drive.google.com/file/d/4e5f6g.../view"
+          <div className="pt-1">
+            <MultiImageField
+              label="Foto Carousel Tentang Saya"
+              value={String(profileForm.aboutPhotosText || "").split("\n").map((u) => u.trim()).filter(Boolean)}
+              onChange={(urls) => setProfileForm((f: any) => ({ ...f, aboutPhotosText: urls.join("\n") }))}
             />
-            <p className="text-[11px] text-slate-400">
-              Tips: Masukkan link Google Drive (pastikan akses publik "Anyone with link") atau link foto langsung. Pisahkan setiap link dengan baris baru (Enter).
-            </p>
           </div>
         </div>
 
@@ -294,30 +222,40 @@ export const AdminProfileTab: React.FC<AdminProfileTabProps> = ({
           </div>
         </div>
 
+        {/* Languages spoken (shown as a bubble on Home) */}
+        <div className="space-y-4 pt-2">
+          <h3 className="text-xs font-bold uppercase tracking-wider text-blue-600 dark:text-sky-400 border-b border-blue-500/20 pb-2">
+            Bahasa yang Dikuasai
+          </h3>
+          <div className="grid grid-cols-1 gap-4">
+            <div className="space-y-1">
+              <label className="text-xs font-bold text-slate-500">Bahasa</label>
+              <input
+                type="text"
+                value={profileForm.languagesId}
+                onChange={(e) => setProfileForm({ ...profileForm, languagesId: e.target.value })}
+                className="w-full px-4 py-2.5 rounded-2xl border border-slate-200 dark:border-zinc-800 bg-transparent text-sm"
+                placeholder="Indonesia, Inggris"
+              />
+            </div>
+          </div>
+          <p className="text-[11px] text-slate-400">Pisahkan dengan koma. Kosongkan untuk menyembunyikan gelembung bahasa di Beranda.</p>
+        </div>
+
         {/* SECTION 5: Motto & Footer */}
         <div className="space-y-4 pt-2">
           <h3 className="text-xs font-bold uppercase tracking-wider text-blue-600 dark:text-sky-400 border-b border-blue-500/20 pb-2">
             5. Motto & Pengaturan Footer
           </h3>
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <div className="grid grid-cols-1 gap-4">
             <div className="space-y-1">
-              <label className="text-xs font-bold text-slate-500">Motto Footer (ID)</label>
+              <label className="text-xs font-bold text-slate-500">Motto Footer</label>
               <input
                 type="text"
                 value={profileForm.footerQuoteId}
                 onChange={(e) => setProfileForm({ ...profileForm, footerQuoteId: e.target.value })}
                 className="w-full px-4 py-2.5 rounded-2xl border border-slate-200 dark:border-zinc-800 bg-transparent text-sm"
                 placeholder="Berkomitmen pada arsitektur bersih berkinerja tinggi"
-              />
-            </div>
-            <div className="space-y-1">
-              <label className="text-xs font-bold text-slate-500">Motto Footer (EN)</label>
-              <input
-                type="text"
-                value={profileForm.footerQuoteEn}
-                onChange={(e) => setProfileForm({ ...profileForm, footerQuoteEn: e.target.value })}
-                className="w-full px-4 py-2.5 rounded-2xl border border-slate-200 dark:border-zinc-800 bg-transparent text-sm"
-                placeholder="Dedicated to high-performance clean architecture"
               />
             </div>
           </div>

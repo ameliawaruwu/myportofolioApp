@@ -43,6 +43,18 @@ export const socialUrl = (kind: SocialKind, raw?: string): string => {
   if (/^(www\.)?[a-z0-9-]+\.[a-z]{2,}\//i.test(v)) return `https://${v}`;
   return SOCIAL_BASE[kind] + v.replace(/^@/, "");
 };
+/** Short, readable label for a contact link: "+62812…", "@username", or the host. */
+export function contactHandle(url: string): string {
+  try {
+    const u = new URL(url);
+    if (u.hostname.endsWith("wa.me")) return "+" + u.pathname.replace(/\D/g, "");
+    const path = u.pathname.replace(/^\/(in\/)?/, "").replace(/\/$/, "");
+    return path ? "@" + path : u.hostname.replace(/^www\./, "");
+  } catch {
+    return url;
+  }
+}
+
 export const socialLinks = (profile: ProfileSettings) =>
   [
     { key: "instagram", label: "Instagram", icon: Instagram, url: socialUrl("instagram", profile.contactInstagram) },
@@ -120,22 +132,54 @@ export const CardHeading = ({ children, className = "" }: { children: React.Reac
 );
 
 /** A slightly tilted, softly draggable card on the collage board. */
+/** "See details" hint at the bottom of a clickable collage card. */
+export const OpenHint = ({ label, className = "" }: { label: string; className?: string }) => (
+  <span className={`relative mt-3 inline-flex items-center gap-1 text-xs font-bold transition-all group-hover:gap-2 ${className}`}>
+    {label} <ArrowRight className="w-3.5 h-3.5" />
+  </span>
+);
+
 export function CollageCard({
   tilt = 0,
   delay = 0,
   className = "",
   id,
+  onOpen,
+  openLabel,
   children,
 }: {
   tilt?: number;
   delay?: number;
   className?: string;
   id?: string;
+  /** Makes the card open a detail page. A drag does not count as a click. */
+  onOpen?: () => void;
+  openLabel?: string;
   children: React.ReactNode;
 }) {
+  // Where the pointer went down: a release far from it was a drag, not a click.
+  const downAt = React.useRef({ x: 0, y: 0 });
   return (
     <motion.div
       id={id}
+      {...(onOpen && {
+        onPointerDown: (e: React.PointerEvent) => {
+          downAt.current = { x: e.clientX, y: e.clientY };
+        },
+        onClick: (e: React.MouseEvent) => {
+          if (Math.hypot(e.clientX - downAt.current.x, e.clientY - downAt.current.y) < 6) onOpen();
+        },
+        role: "link",
+        tabIndex: 0,
+        "aria-label": openLabel,
+        title: openLabel,
+        onKeyDown: (e: React.KeyboardEvent) => {
+          if (e.key === "Enter" || e.key === " ") {
+            e.preventDefault();
+            onOpen();
+          }
+        },
+      })}
       initial={{ opacity: 0, y: 30, rotate: 0 }}
       whileInView={{ opacity: 1, y: 0, rotate: tilt }}
       viewport={{ once: true, margin: "-60px" }}
@@ -145,7 +189,7 @@ export function CollageCard({
       dragElastic={0.25}
       whileHover={{ scale: 1.03, rotate: 0, zIndex: 30 }}
       whileDrag={{ scale: 1.05, zIndex: 40, cursor: "grabbing" }}
-      className={`relative z-10 cursor-grab rounded-[1.5rem] border border-white/80 dark:border-white/10 shadow-lg shadow-blue-200/50 dark:shadow-none backdrop-blur ${className}`}
+      className={`relative z-10 ${onOpen ? "cursor-pointer focus-visible:outline-2 focus-visible:outline-blue-400" : "cursor-grab"} rounded-[1.5rem] border border-white/80 dark:border-white/10 shadow-lg shadow-blue-200/50 dark:shadow-none backdrop-blur ${className}`}
     >
       {children}
     </motion.div>

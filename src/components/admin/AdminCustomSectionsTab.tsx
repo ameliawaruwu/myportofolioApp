@@ -33,7 +33,7 @@ type Draft = ReturnType<typeof emptySection>;
 const inputCls = "w-full px-4 py-2.5 rounded-2xl border border-slate-200 dark:border-zinc-800 bg-transparent text-sm";
 const labelCls = "text-xs font-bold text-slate-500";
 
-/** Two inputs (ID / EN) for a multilingual field. */
+/** Indonesian input for a multilingual field; the server fills in English automatically. */
 const MlInput: React.FC<{
   label: string;
   value: MultilingualText;
@@ -42,28 +42,22 @@ const MlInput: React.FC<{
 }> = ({ label, value, onChange, multiline }) => (
   <div className="space-y-1">
     <label className={labelCls}>{label}</label>
-    <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
-      {(["id", "en"] as const).map((lang) =>
-        multiline ? (
-          <textarea
-            key={lang}
-            rows={3}
-            value={value[lang]}
-            placeholder={lang.toUpperCase()}
-            onChange={(e) => onChange({ ...value, [lang]: e.target.value })}
-            className={inputCls}
-          />
-        ) : (
-          <input
-            key={lang}
-            value={value[lang]}
-            placeholder={lang.toUpperCase()}
-            onChange={(e) => onChange({ ...value, [lang]: e.target.value })}
-            className={inputCls}
-          />
-        )
-      )}
-    </div>
+    {multiline ? (
+      <textarea
+        rows={3}
+        value={value.id}
+        placeholder="Bahasa Indonesia"
+        onChange={(e) => onChange({ ...value, id: e.target.value })}
+        className={inputCls}
+      />
+    ) : (
+      <input
+        value={value.id}
+        placeholder="Bahasa Indonesia"
+        onChange={(e) => onChange({ ...value, id: e.target.value })}
+        className={inputCls}
+      />
+    )}
   </div>
 );
 
@@ -97,7 +91,7 @@ export const AdminCustomSectionsTab: React.FC<AdminCustomSectionsTabProps> = ({ 
   const save = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!draft) return;
-    if (!draft.title.id.trim() && !draft.title.en.trim()) {
+    if (!draft.title.id.trim()) {
       setError("Judul section wajib diisi.");
       return;
     }
@@ -253,7 +247,7 @@ export const AdminCustomSectionsTab: React.FC<AdminCustomSectionsTabProps> = ({ 
             {draft.mode === "text" ? (
               <div className="space-y-3 rounded-2xl bg-blue-50/50 dark:bg-blue-500/5 p-4">
                 <MlInput label="Isi teks" value={draft.text.body} onChange={(v) => setText({ body: v })} multiline />
-                <ImageField label="Gambar (opsional)" value={draft.text.imageUrl} onChange={(v) => setText({ imageUrl: v })} />
+                <ImageField label="Gambar (opsional)" shape="wide" value={draft.text.imageUrl} onChange={(v) => setText({ imageUrl: v })} />
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                   <div className="space-y-1">
                     <label className={labelCls}>Link tombol (opsional)</label>
@@ -302,7 +296,7 @@ export const AdminCustomSectionsTab: React.FC<AdminCustomSectionsTabProps> = ({ 
                         <input value={it.linkUrl} onChange={(e) => setItem(idx, { linkUrl: e.target.value })} placeholder="https://..." className={inputCls} />
                       </div>
                     </div>
-                    <ImageField label="Gambar (opsional)" value={it.imageUrl} onChange={(v) => setItem(idx, { imageUrl: v })} />
+                    <ImageField label="Gambar (opsional)" shape="wide" value={it.imageUrl} onChange={(v) => setItem(idx, { imageUrl: v })} />
                   </div>
                 ))}
                 <button
