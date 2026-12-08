@@ -392,6 +392,21 @@ async function startServer() {
   });
 
   /** Screenshot list for a project: image URLs only (CDN or /uploads), at most 12. */
+  // Optional one-line project tagline ({ id, en }); arrives as JSON text from multipart forms.
+  const parseTagline = (raw: unknown): { id: string; en: string } => {
+    let v: any = raw;
+    if (typeof raw === "string") {
+      try {
+        v = JSON.parse(raw);
+      } catch {
+        v = { id: raw, en: "" };
+      }
+    }
+    const id = typeof v?.id === "string" ? v.id.trim().slice(0, 120) : "";
+    const en = typeof v?.en === "string" ? v.en.trim().slice(0, 120) : "";
+    return { id, en };
+  };
+
   const parseGallery = (raw: unknown): string[] => {
     let list: unknown = raw;
     if (typeof raw === "string") {
@@ -454,6 +469,7 @@ async function startServer() {
         const newProject = {
           id: Date.now() + "-" + Math.round(Math.random() * 1e9),
           title,
+          tagline: parseTagline(req.body.tagline),
           description,
           imageUrl,
           gallery: parseGallery(req.body.gallery),
@@ -521,6 +537,9 @@ async function startServer() {
         };
         if (req.body.gallery !== undefined) {
           updated.gallery = parseGallery(req.body.gallery);
+        }
+        if (req.body.tagline !== undefined) {
+          updated.tagline = parseTagline(req.body.tagline);
         }
         if (imageUrl) {
           updated.imageUrl = imageUrl;
@@ -825,126 +844,9 @@ async function startServer() {
     }
   });
 
-  // ---------------- CUSTOM SECTIONS (dynamic CMS sections) ----------------
-
-  const slugify = (v: string) =>
-    String(v || "")
-      .toLowerCase()
-      .trim()
-      .replace(/[^a-z0-9\s-]/g, "")
-      .replace(/\s+/g, "-")
-      .replace(/-+/g, "-");
-
-  const ml = (v: any) => ({ id: v?.id || "", en: v?.en || "" });
-
-  const pickSectionFields = (body: any) => {
-    const out: any = {};
-    for (const key of ["navLabel", "title", "subtitle"]) {
-      if (body[key] !== undefined) out[key] = ml(body[key]);
-    }
-    if (body.icon !== undefined) out.icon = body.icon || "";
-    if (body.mode !== undefined) out.mode = body.mode === "text" ? "text" : "items";
-    if (body.text !== undefined) {
-      out.text = {
-        body: ml(body.text?.body),
-        imageUrl: body.text?.imageUrl || "",
-        linkUrl: body.text?.linkUrl || "",
-        linkLabel: ml(body.text?.linkLabel),
-      };
-    }
-    if (Array.isArray(body.items)) {
-      out.items = body.items.map((it: any) => ({
-        id: it.id || Date.now() + "-" + Math.round(Math.random() * 1e9),
-        title: ml(it.title),
-        subtitle: ml(it.subtitle),
-        description: ml(it.description),
-        icon: it.icon || "",
-        imageUrl: it.imageUrl || "",
-        linkUrl: it.linkUrl || "",
-      }));
-    }
-    return out;
-  };
-
-  app.get("/api/custom-sections", async (req: Request, res: Response) => {
-    try {
-      const data = await loadDB();
-      res.json(data.customSections || []);
-    } catch (err: any) {
-      sendServerError(res, err);
-    }
-  });
-
-  app.post("/api/custom-sections", authenticateJWT, async (req: AuthenticatedRequest, res: Response) => {
-    try {
-      const fields = pickSectionFields(req.body);
-      if (!fields.title?.id && !fields.title?.en) {
-        res.status(400).json({ error: "Title is required" });
-        return;
-      }
-      const data = await loadDB();
-      let slug = slugify(req.body.slug || fields.title.en || fields.title.id) || "section";
-      const builtIn = ["home", "about", "education", "resume", "projects", "skills", "certifications", "contact"];
-      while (builtIn.includes(slug) || data.customSections.some((c: any) => c.slug === slug)) slug += "-1";
-      const maxOrder = data.customSections.reduce((m: number, c: any) => Math.max(m, c.order ?? 0), -1);
-      const section = {
-        id: Date.now() + "-" + Math.round(Math.random() * 1e9),
-        slug,
-        navLabel: { id: "", en: "" },
-        subtitle: { id: "", en: "" },
-        icon: "",
-        mode: "items",
-        items: [],
-        text: { body: { id: "", en: "" }, imageUrl: "", linkUrl: "", linkLabel: { id: "", en: "" } },
-        ...fields,
-        isVisible: req.body.isVisible !== false,
-        order: maxOrder + 1,
-      };
-      data.customSections.push(section);
-      await saveDB(data);
-      res.status(201).json(section);
-    } catch (err: any) {
-      sendServerError(res, err);
-    }
-  });
-
-  app.put("/api/custom-sections/:id", authenticateJWT, async (req: AuthenticatedRequest, res: Response) => {
-    try {
-      const { id } = req.params;
-      const data = await loadDB();
-      const idx = data.customSections.findIndex((c: any) => c.id === id);
-      if (idx === -1) {
-        res.status(404).json({ error: "Section not found" });
-        return;
-      }
-      const updated = { ...data.customSections[idx], ...pickSectionFields(req.body) };
-      if (req.body.slug) {
-        const slug = slugify(req.body.slug);
-        if (slug && !data.customSections.some((c: any) => c.slug === slug && c.id !== id)) updated.slug = slug;
-      }
-      data.customSections[idx] = updated;
-      await saveDB(data);
-      res.json(updated);
-    } catch (err: any) {
-      sendServerError(res, err);
-    }
-  });
-
-  app.delete("/api/custom-sections/:id", authenticateJWT, async (req: AuthenticatedRequest, res: Response) => {
-    try {
-      const { id } = req.params;
-      const data = await loadDB();
-      data.customSections = data.customSections.filter((c: any) => c.id !== id);
-      await saveDB(data);
-      res.json({ success: true });
-    } catch (err: any) {
-      sendServerError(res, err);
-    }
-  });
-
   // ---------------- VISIBILITY & ORDER (shared by all collections) ----------------
 
-  const META_COLLECTIONS = ["projects", "skills", "experiences", "educations", "certifications", "customSections"];
+  const META_COLLECTIONS = ["projects", "skills", "experiences", "educations", "certifications"];
 
   // PUT new order for a collection: { ids: string[] }
   app.put("/api/meta/:collection/order", authenticateJWT, async (req: AuthenticatedRequest, res: Response) => {

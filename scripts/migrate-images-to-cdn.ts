@@ -107,7 +107,7 @@ async function main() {
   for (const key of Object.keys(data.profileSettings)) {
     data.profileSettings[key] = await walk(data.profileSettings[key], IMAGE_KEY.test(key));
   }
-  for (const key of ["skills", "experiences", "educations", "certifications", "projects", "customSections"] as const) {
+  for (const key of ["skills", "experiences", "educations", "certifications", "projects"] as const) {
     data[key] = await walk(data[key], false);
   }
 

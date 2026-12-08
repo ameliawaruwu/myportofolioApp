@@ -3,7 +3,7 @@
  *
  * Every collection is its own table with one row per item. The item itself is
  * kept in a JSON column so multilingual fields ({ id, en }) and nested data
- * (custom sections) need no extra tables; `seq` keeps insertion order.
+ * (images, tags) need no extra tables; `seq` keeps insertion order.
  *
  * Route handlers work on a whole snapshot: `loadDB()` reads everything and
  * `saveDB(data)` writes back only the rows that changed since that load, inside
@@ -25,7 +25,6 @@ export interface DBData {
   certifications: Array<any>;
   projects: Array<any>;
   contacts: Array<any>;
-  customSections: Array<any>;
 }
 
 /** Collection name in DBData -> MySQL table name. */
@@ -36,7 +35,6 @@ const COLLECTION_TABLES = {
   certifications: "certifications",
   projects: "projects",
   contacts: "contacts",
-  customSections: "custom_sections",
 } as const;
 
 type CollectionKey = keyof typeof COLLECTION_TABLES;

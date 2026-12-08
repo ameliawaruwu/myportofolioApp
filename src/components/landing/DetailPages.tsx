@@ -431,6 +431,9 @@ export function ProjectDetailPage({
             </span>
           </div>
           <h1 className={`font-sans font-extrabold text-3xl sm:text-5xl tracking-tight pb-1 ${GRADIENT_TEXT}`}>{project.title}</h1>
+          {tv(project.tagline, lang) && (
+            <p className="font-bold text-lg sm:text-xl text-slate-800 dark:text-white leading-snug">{tv(project.tagline, lang)}</p>
+          )}
           <p className="text-sm sm:text-base text-slate-600 dark:text-zinc-300 leading-relaxed whitespace-pre-line">{tv(project.description, lang)}</p>
           <SkillChips skills={project.skills} />
           <div className="flex flex-wrap items-center gap-2.5">

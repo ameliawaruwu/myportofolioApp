@@ -43,6 +43,7 @@ export interface Experience extends CmsMeta {
 export interface Project extends CmsMeta {
   id: string;
   title: string;
+  tagline?: MultilingualText; // Short bold line under the title on the Home slider, e.g. "B2B Micro E-Commerce CMS"
   description: MultilingualText;
   imageUrl: string;
   gallery?: string[]; // Extra page screenshots shown on the showcase + detail page
@@ -75,33 +76,6 @@ export const certCategoryLabel = (c: { category?: string }, lang: "id" | "en"): 
 
 export const certCategoryOf = (c: { category?: string }): CertCategory =>
   c.category === "bootcamp" || c.category === "competition" ? c.category : "certification";
-
-export interface CustomSectionItem {
-  id: string;
-  title: MultilingualText;
-  subtitle: MultilingualText;
-  description: MultilingualText;
-  icon: string; // lucide icon name or image URL
-  imageUrl: string;
-  linkUrl: string;
-}
-
-export interface CustomSection extends CmsMeta {
-  id: string;
-  slug: string;
-  navLabel: MultilingualText;
-  title: MultilingualText;
-  subtitle: MultilingualText;
-  icon: string;
-  mode: "items" | "text";
-  items: CustomSectionItem[];
-  text: {
-    body: MultilingualText;
-    imageUrl: string;
-    linkUrl: string;
-    linkLabel: MultilingualText;
-  };
-}
 
 export interface Contact {
   id: string;

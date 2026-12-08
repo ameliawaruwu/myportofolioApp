@@ -46,9 +46,8 @@ import {
 } from "lucide-react";
 import { api, AUTH_EXPIRED_EVENT } from "./lib/api";
 import { translations, Language, Theme } from "./lib/translations";
-import { CustomSectionBlock } from "./components/CustomSectionBlock";
 import { HomeSection } from "./components/landing/HomeSection";
-import { LoadingScreen } from "./components/LoadingScreen";
+import { Onboarding } from "./components/Onboarding";
 import { CustomCursor } from "./components/CustomCursor";
 import { CMS_CHANGED_EVENT, sortByOrder, isShown } from "./components/admin/AdminMetaControls";
 import {
@@ -58,7 +57,7 @@ import {
   Experience,
   Certification,
   Contact,
-  ProfileSettings, CustomSection, CertCategory } from "./types";
+  ProfileSettings, CertCategory } from "./types";
 import {
   BentoSkeleton,
   TimelineSkeleton,
@@ -83,8 +82,8 @@ import { ConfirmDialogHost, confirmDelete, noticeDialog, successAlert } from "./
 const AdminDashboard = lazy(() => import("./components/admin/AdminDashboard").then((m) => ({ default: m.AdminDashboard })));
 const CmsModal = lazy(() => import("./components/admin/CmsModal").then((m) => ({ default: m.CmsModal })));
 
-type AdminTab = "profile" | "projects" | "skills" | "experience" | "education" | "certs" | "sections" | "inbox";
-const ADMIN_TABS: AdminTab[] = ["profile", "projects", "skills", "experience", "education", "certs", "sections", "inbox"];
+type AdminTab = "dashboard" | "profile" | "projects" | "skills" | "experience" | "education" | "certs" | "inbox";
+const ADMIN_TABS: AdminTab[] = ["dashboard", "profile", "projects", "skills", "experience", "education", "certs", "inbox"];
 
 /** Reads "/xadmin" or "/xadmin/panel/<tab>" from the address bar. */
 const parseAdminPath = (): { wantsAdmin: boolean; tab: AdminTab | null } => {
@@ -548,7 +547,6 @@ export default function App() {
   const [allExperiences, setExperiences] = useState<Experience[]>([]);
   const [allEducations, setEducations] = useState<Education[]>([]);
   const [allCertifications, setCertifications] = useState<Certification[]>([]);
-  const [allCustomSections, setCustomSections] = useState<CustomSection[]>([]);
 
   // Admin sees every item in CMS order; the public page only sees visible ones.
   function cmsList<T extends { isVisible?: boolean; order?: number }>(list: T[]): T[] {
@@ -563,13 +561,8 @@ export default function App() {
   );
   const educations = cmsList<Education>(allEducations);
   const certifications = cmsList<Certification>(allCertifications);
-  const customSections = cmsList<CustomSection>(allCustomSections);
 
-  // Custom sections are rendered between Projects and Contact, so they fall
-  // under the "Projects" menu item rather than adding more menu entries.
-  const navItems = reboundNavItems.map((i) =>
-    i.id === "projects" ? { ...i, covers: [...(i.covers || []), ...customSections.map((c) => c.slug)] } : i
-  );
+  const navItems = reboundNavItems;
   const navItemsRef = useRef(navItems);
   navItemsRef.current = navItems;
 
@@ -653,7 +646,7 @@ export default function App() {
   const [loginError, setLoginError] = useState("");
 
   // Admin CMS panel active tab: see ADMIN_TABS
-  const [adminTab, setAdminTab] = useState<AdminTab>(() => parseAdminPath().tab || "profile");
+  const [adminTab, setAdminTab] = useState<AdminTab>(() => parseAdminPath().tab || "dashboard");
 
   // CMS Form States (modal/add/edit states)
   const [isCmsModalOpen, setIsCmsModalOpen] = useState(false);
@@ -663,6 +656,8 @@ export default function App() {
   // CMS Field Variables (Dynamic objects to avoid single variable clutter)
   const [projectForm, setProjectForm] = useState<{
     title: string;
+    taglineId: string;
+    taglineEn: string;
     descId: string;
     descEn: string;
     imageUrl: string;
@@ -670,7 +665,7 @@ export default function App() {
     repoUrl: string;
     skills: string[];
     gallery: string[];
-  }>({ title: "", descId: "", descEn: "", imageUrl: "", demoUrl: "", repoUrl: "", skills: [], gallery: [] });
+  }>({ title: "", taglineId: "", taglineEn: "", descId: "", descEn: "", imageUrl: "", demoUrl: "", repoUrl: "", skills: [], gallery: [] });
 
   const [projectFile, setProjectFile] = useState<File | null>(null);
   const [skillFile, setSkillFile] = useState<File | null>(null);
@@ -913,30 +908,22 @@ export default function App() {
     } finally {
       setLoadingCertifications(false);
     }
-
-    try {
-      setCustomSections(await api.getCustomSections());
-    } catch (e) {
-      console.error(e);
-    }
   };
 
   // Quiet reload of the CMS collections (no skeletons, profile form untouched).
   const refreshCollections = async () => {
-    const [p, sk, ex, ed, ce, cs] = await Promise.allSettled([
+    const [p, sk, ex, ed, ce] = await Promise.allSettled([
       api.getProjects(),
       api.getSkills(),
       api.getExperiences(),
       api.getEducations(),
       api.getCertifications(),
-      api.getCustomSections(),
     ]);
     if (p.status === "fulfilled") setProjects(p.value);
     if (sk.status === "fulfilled") setSkills(sk.value);
     if (ex.status === "fulfilled") setExperiences(ex.value);
     if (ed.status === "fulfilled") setEducations(ed.value);
     if (ce.status === "fulfilled") setCertifications(ce.value);
-    if (cs.status === "fulfilled") setCustomSections(cs.value);
   };
 
   useEffect(() => {
@@ -996,7 +983,7 @@ export default function App() {
     try {
       await api.login(loginEmail, loginPassword);
       setView("admin");
-      setAdminTab("profile");
+      setAdminTab("dashboard");
       await fetchAdminData();
       await fetchPublicData(); // Reload profile & details in admin
       // Setup profile fields
@@ -1023,6 +1010,8 @@ export default function App() {
       if (type === "edit" && entity) {
         setProjectForm({
           title: entity.title || "",
+          taglineId: entity.tagline?.id || "",
+          taglineEn: entity.tagline?.en || "",
           descId: entity.description?.id || "",
           descEn: entity.description?.en || "",
           imageUrl: entity.imageUrl || "",
@@ -1032,7 +1021,7 @@ export default function App() {
           gallery: Array.isArray(entity.gallery) ? entity.gallery : [],
         });
       } else {
-        setProjectForm({ title: "", descId: "", descEn: "", imageUrl: "", demoUrl: "", repoUrl: "", skills: [], gallery: [] });
+        setProjectForm({ title: "", taglineId: "", taglineEn: "", descId: "", descEn: "", imageUrl: "", demoUrl: "", repoUrl: "", skills: [], gallery: [] });
       }
       setProjectFile(null);
       setSkillFile(null);
@@ -1144,6 +1133,7 @@ export default function App() {
       if (entityType === "project") {
         const payload = {
           title: projectForm.title,
+          tagline: { id: projectForm.taglineId.trim(), en: projectForm.taglineEn },
           description: { id: projectForm.descId, en: projectForm.descEn },
           imageUrl: projectForm.imageUrl,
           demoUrl: projectForm.demoUrl || null,
@@ -1308,12 +1298,12 @@ export default function App() {
   return (
     <div className={`min-h-screen font-sans transition-all duration-300 ${view === "public" ? "pb-24 lg:pb-0" : ""} bg-pastel-wash text-slate-900 dark:bg-[#1e1424] dark:text-slate-100`}>
       {/* ---------------- NAVIGATION NAVBAR ---------------- */}
-      {showLoader && <LoadingScreen name={profile.fullName?.trim() || "Amelia Waruwu"} onDone={finishLoader} />}
+      {showLoader && <Onboarding name={profile.fullName?.trim() || "Amelia Waruwu"} lang={lang} onDone={finishLoader} />}
       {view !== "admin" && view !== "login" && <CustomCursor />}
       <ConfirmDialogHost />
 
       <motion.nav
-        className="sticky top-3 z-50 max-w-7xl mx-auto px-3 sm:px-6 lg:px-8"
+        className={`sticky top-3 z-50 max-w-7xl mx-auto px-3 sm:px-6 lg:px-8 ${view === "admin" ? "hidden" : ""}`}
         initial={false}
         animate={{ y: navHidden ? "-140%" : "0%", opacity: navHidden ? 0 : 1 }}
         transition={{ duration: 0.35, ease: [0.22, 1, 0.36, 1] }}
@@ -1327,7 +1317,7 @@ export default function App() {
             onDoubleClick={() => {
               if (api.isAuthenticated()) {
                 setView("admin");
-                setAdminTab("profile");
+                setAdminTab("dashboard");
                 fetchAdminData();
               } else {
                 setView("login");
@@ -1398,18 +1388,8 @@ export default function App() {
             </button>
 
             {/* Admin/Login/Logout Switch */}
-            {view === "projects" || view === "project" || view === "experiences" || view === "skills" || view === "certifications" || view === "education" ? (
-              <button
-                onClick={() => {
-                  setView("public");
-                  setTimeout(() => scrollToSection(view === "projects" || view === "project" ? "projects" : "home"), 100);
-                }}
-                className="px-4 py-2 rounded-full text-xs font-bold border border-blue-500/30 bg-blue-50 dark:bg-blue-950/40 text-blue-600 dark:text-sky-300 hover:bg-blue-100 dark:hover:bg-blue-950/70 transition-colors flex items-center gap-1.5 shadow-2xs cursor-pointer"
-              >
-                <ArrowLeft size={14} />
-                <span>{lang === "id" ? "Kembali ke Beranda" : "Back to Home"}</span>
-              </button>
-            ) : view === "login" ? (
+            {/* Detail pages have their own back button in the page body, so the header shows none. */}
+            {view === "projects" || view === "project" || view === "experiences" || view === "skills" || view === "certifications" || view === "education" ? null : view === "login" ? (
               <button
                 onClick={() => setView("public")}
                 className="px-3.5 py-1.5 rounded-full text-xs font-bold border border-slate-300 text-slate-700 dark:border-zinc-800 dark:text-zinc-300 hover:bg-slate-100 dark:hover:bg-zinc-900 transition-colors cursor-pointer"
@@ -1494,18 +1474,13 @@ export default function App() {
             projects={projects}
             lang={lang}
             loading={loadingProjects}
+            skills={allSkills}
+            onOpenProject={openProject}
             onSeeAll={() => {
               setView("projects");
               window.scrollTo({ top: 0, behavior: "smooth" });
             }}
           />
-
-          {/* CUSTOM CMS SECTIONS */}
-          <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-24">
-            {customSections.map((section) => (
-              <CustomSectionBlock key={section.id} section={section} lang={lang} />
-            ))}
-          </div>
 
           <ContactSection
             profile={profile}
@@ -1531,7 +1506,7 @@ export default function App() {
             onAdmin={() => {
               if (api.isAuthenticated()) {
                 setView("admin");
-                setAdminTab("profile");
+                setAdminTab("dashboard");
                 fetchAdminData();
               } else {
                 setView("login");
@@ -2019,10 +1994,14 @@ export default function App() {
           experiences={experiences}
           certifications={certifications}
           contacts={contacts}
-          customSections={customSections}
           lang={lang}
           openCmsModal={openCmsModal}
           handleDelete={handleDelete}
+          onLogout={handleAdminLogout}
+          onBackHome={() => setView("public")}
+          onToggleLang={handleLanguageToggle}
+          onToggleTheme={handleThemeToggle}
+          theme={theme}
           t={t}
         />
       )}

@@ -20,13 +20,7 @@ export const AdminProfileTab: React.FC<AdminProfileTabProps> = ({
   t,
 }) => {
   return (
-    <div className="p-6 sm:p-8 rounded-3xl border border-blue-100 dark:border-blue-500/20 bg-white dark:bg-[#2a1d33]/70 space-y-8">
-      <div className="border-b border-blue-100 dark:border-blue-500/20 pb-4">
-        <h2 className="font-sans font-bold text-xl">{t.adminProfileTitle}</h2>
-        <p className="text-xs text-slate-500 dark:text-zinc-400 mt-1">
-          Kelola seluruh konten, identitas, foto, kontak, dan teks website Anda secara dinamis.
-        </p>
-      </div>
+    <div className="p-6 sm:p-8 rounded-3xl border border-blue-100 dark:border-blue-500/20 bg-white dark:bg-[#2a1d33] space-y-8">
 
       <form onSubmit={handleProfileUpdate} className="space-y-8">
         {/* SECTION 1: Identitas & Avatar */}
@@ -107,12 +101,13 @@ export const AdminProfileTab: React.FC<AdminProfileTabProps> = ({
             <div className="space-y-1">
               <label className="text-xs font-bold text-slate-500">{t.placeholderDescId}</label>
               <textarea
-                rows={4}
+                rows={7}
                 required
                 value={profileForm.aboutMeId}
                 onChange={(e) => setProfileForm({ ...profileForm, aboutMeId: e.target.value })}
                 className="w-full px-4 py-2.5 rounded-2xl border border-blue-100 dark:border-blue-500/20 bg-transparent text-sm focus:outline-none focus:border-blue-300 focus:ring-2 focus:ring-blue-200/60 dark:focus:border-blue-400/50 dark:focus:ring-blue-500/20 resize-none"
               />
+              <p className="text-[11px] text-slate-400">Tekan Enter untuk memulai paragraf baru; setiap baris tampil sebagai paragraf sendiri di Beranda.</p>
             </div>
           </div>
           <div className="space-y-1">
@@ -199,7 +194,7 @@ export const AdminProfileTab: React.FC<AdminProfileTabProps> = ({
           </div>
         </div>
 
-        {/* Languages spoken (shown as a bubble on Home) */}
+        {/* Languages spoken (shown as a card on Home) */}
         <div className="space-y-4 pt-2">
           <h3 className="text-xs font-bold uppercase tracking-wider text-blue-600 dark:text-sky-400 border-b border-blue-500/20 pb-2">
             Bahasa yang Dikuasai
@@ -212,11 +207,11 @@ export const AdminProfileTab: React.FC<AdminProfileTabProps> = ({
                 value={profileForm.languagesId}
                 onChange={(e) => setProfileForm({ ...profileForm, languagesId: e.target.value })}
                 className="w-full px-4 py-2.5 rounded-2xl border border-blue-100 dark:border-blue-500/20 bg-transparent text-sm focus:outline-none focus:border-blue-300 focus:ring-2 focus:ring-blue-200/60 dark:focus:border-blue-400/50 dark:focus:ring-blue-500/20"
-                placeholder="Indonesia, Inggris"
+                placeholder="Bahasa Indonesia (Native), Inggris (Menengah)"
               />
             </div>
           </div>
-          <p className="text-[11px] text-slate-400">Pisahkan dengan koma. Kosongkan untuk menyembunyikan gelembung bahasa di Beranda.</p>
+          <p className="text-[11px] text-slate-400">Pisahkan dengan koma; tingkat kemahiran opsional dalam kurung, mis. Inggris (Menengah). Kosongkan untuk menyembunyikan kartu Bahasa di Beranda.</p>
         </div>
 
         {/* SECTION 5: Motto & Footer */}

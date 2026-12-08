@@ -79,7 +79,7 @@ const STAR_MAIN = [
   [47, 32, 45, 30, 48, 31, 46, 32, 45, 30],
 ].map((r) => blobPath(r));
 /** How much bigger than its 100x100 box the backdrop star is drawn. */
-const STAR_SCALE = 1.3;
+const STAR_SCALE = 1.2;
 const BLOB_ACCENT = [
   [30, 25, 32, 27, 31, 24, 29, 26],
   [26, 31, 25, 30, 27, 32, 24, 29],
@@ -104,6 +104,11 @@ const NET_LINKS: [number, number][] = [[0, 1], [1, 2], [0, 3], [3, 4], [4, 2], [
 const NODE_SIZE = { lg: { pct: 21, max: 76 }, md: { pct: 18, max: 64 }, sm: { pct: 15, max: 54 } };
 
 /** Short label under a bubble: "Firebase / Firestore" -> "Firebase". */
+/** The bio as the admin wrote it: each line break in "Tentang Saya" starts a new paragraph. */
+function splitParagraphs(text: string): string[] {
+  return (text || "").split(/\n+/).map((x) => x.trim()).filter(Boolean);
+}
+
 const shortToolName = (name: string) => name.split(/\s*\/\s*/)[0].trim();
 
 /** Tool icons as round bubbles joined by soft curved pink lines. */
@@ -179,43 +184,155 @@ function ToolsNetwork({ skills, reduceMotion }: { skills: Skill[]; reduceMotion:
   );
 }
 
-const LANG_BLOB = blobPath([44, 40, 46, 42, 45, 39, 46, 41]);
+// Sparse twinkling stars and soft clouds for the empty corners of Home.
+const SKY_STARS: { top: string; left: string; size: number; color: string; delay: number; sm?: boolean }[] = [
+  { top: "9%", left: "4%", size: 14, color: "#f472b6", delay: 0 },
+  { top: "14%", left: "31%", size: 9, color: "#a78bfa", delay: 1.2, sm: true },
+  { top: "7%", left: "58%", size: 11, color: "#fbbf24", delay: 2.1 },
+  { top: "12%", left: "93%", size: 15, color: "#a78bfa", delay: 0.6 },
+  { top: "38%", left: "1.5%", size: 10, color: "#fbbf24", delay: 1.8, sm: true },
+  { top: "47%", left: "97%", size: 9, color: "#f472b6", delay: 2.6, sm: true },
+  { top: "70%", left: "3%", size: 12, color: "#a78bfa", delay: 0.9 },
+  { top: "86%", left: "22%", size: 9, color: "#f472b6", delay: 2.3, sm: true },
+  { top: "91%", left: "52%", size: 13, color: "#fbbf24", delay: 1.4 },
+  { top: "80%", left: "78%", size: 10, color: "#a78bfa", delay: 0.3, sm: true },
+  { top: "93%", left: "95%", size: 14, color: "#f472b6", delay: 1.9 },
+];
 
-/** Puffy bubble badge with the languages spoken, e.g. "Indonesian + English". */
-function LanguageBubble({ languages, lang, reduceMotion }: { languages: string[]; lang: Lang; reduceMotion: boolean | null }) {
+// Faint, smoke-like mist: a few blurred soft puffs that slowly drift and breathe.
+const SKY_CLOUDS: { top: string; left: string; width: number; drift: number; sm?: boolean }[] = [
+  { top: "3%", left: "14%", width: 260, drift: 18 },
+  { top: "55%", left: "90%", width: 220, drift: -16, sm: true },
+  { top: "84%", left: "34%", width: 300, drift: 22 },
+];
+const SMOKE_PUFFS = [
+  { x: 0, y: 30, w: 55, h: 45 },
+  { x: 28, y: 5, w: 50, h: 55 },
+  { x: 52, y: 28, w: 48, h: 40 },
+];
+
+function SkyDecor({ reduceMotion }: { reduceMotion: boolean | null }) {
   return (
-    <motion.div
-      initial={{ opacity: 0, scale: 0.8 }}
-      whileInView={{ opacity: 1, scale: 1 }}
-      viewport={{ once: true }}
-      transition={{ duration: 0.5 }}
-      className="order-3 lg:order-none justify-self-center lg:self-start lg:ml-8 -rotate-6"
-    >
-      <motion.div
-        animate={reduceMotion ? undefined : { y: [0, -5, 0] }}
-        transition={{ duration: 4, repeat: Infinity, ease: "easeInOut" }}
-        aria-label={L(lang, "Bahasa: ", "Languages: ") + languages.join(", ")}
-        className="relative w-44 h-36 flex items-center justify-center"
-      >
-        <svg aria-hidden viewBox="0 0 100 100" className="absolute inset-0 w-full h-full drop-shadow-lg overflow-visible">
-          <defs>
-            <linearGradient id="langBlob" x1="0" y1="0" x2="1" y2="1">
-              <stop offset="0%" stopColor="#ef86b2" />
-              <stop offset="100%" stopColor="#a084ec" />
-            </linearGradient>
-          </defs>
-          <path d={LANG_BLOB} fill="url(#langBlob)" stroke="white" strokeWidth={2.5} />
-        </svg>
-        <p className="relative text-center text-white font-black leading-tight text-base md:text-lg px-6">
-          {languages.map((l, i) => (
-            <React.Fragment key={l}>
-              {i > 0 && <span className="block text-sm opacity-90">+</span>}
-              <span className="block">{l}</span>
-            </React.Fragment>
+    <div aria-hidden className="absolute inset-0 pointer-events-none">
+      {SKY_CLOUDS.map((c, i) => (
+        <motion.div
+          key={`mist-${i}`}
+          className={`absolute opacity-60 dark:opacity-[0.12] ${c.sm ? "hidden sm:block" : ""}`}
+          style={{ top: c.top, left: c.left, width: c.width, height: c.width * 0.45, x: "-50%", filter: "blur(22px)" }}
+          animate={reduceMotion ? undefined : { x: ["-50%", `calc(-50% + ${c.drift}px)`, "-50%"], scale: [1, 1.08, 1] }}
+          transition={{ duration: 14 + i * 4, repeat: Infinity, ease: "easeInOut" }}
+        >
+          {SMOKE_PUFFS.map((p, j) => (
+            <span
+              key={j}
+              className="absolute rounded-full"
+              style={{
+                left: `${p.x}%`,
+                top: `${p.y}%`,
+                width: `${p.w}%`,
+                height: `${p.h * 2}%`,
+                background: "radial-gradient(closest-side, rgba(255,255,255,0.95), rgba(255,255,255,0.5) 55%, rgba(255,255,255,0))",
+              }}
+            />
           ))}
-        </p>
-      </motion.div>
-    </motion.div>
+        </motion.div>
+      ))}
+      {SKY_STARS.map((st, i) => (
+        <motion.svg
+          key={`star-${i}`}
+          viewBox="0 0 24 24"
+          width={st.size}
+          height={st.size}
+          className={`absolute ${st.sm ? "hidden sm:block" : ""}`}
+          style={{ top: st.top, left: st.left, color: st.color }}
+          animate={reduceMotion ? undefined : { opacity: [0.35, 1, 0.35], scale: [0.8, 1.1, 0.8], rotate: [0, 20, 0] }}
+          transition={{ duration: 3.2, delay: st.delay, repeat: Infinity, ease: "easeInOut" }}
+        >
+          <path fill="currentColor" d="M12 0 C13 8 16 11 24 12 C16 13 13 16 12 24 C11 16 8 13 0 12 C8 11 11 8 12 0 Z" />
+        </motion.svg>
+      ))}
+    </div>
+  );
+}
+
+/** One spoken language: "Indonesia (Native)" → { name: "Indonesia", level: "Native" }. */
+type SpokenLanguage = { name: string; level?: string };
+
+function parseLanguages(text: string): SpokenLanguage[] {
+  return text
+    .split(",")
+    .map((x) => x.trim())
+    .filter(Boolean)
+    .map((x) => {
+      const m = x.match(/^(.*?)\s*\(([^)]+)\)\s*$/);
+      return m ? { name: m[1].trim(), level: m[2].trim() } : { name: x };
+    });
+}
+
+/** Small round flag for the languages we know; anything else gets its initials. */
+function LanguageFlag({ name }: { name: string }) {
+  const n = name.toLowerCase();
+  const ring = "shrink-0 w-8 h-8 rounded-full p-0.5 bg-blue-50 dark:bg-white/10 border border-blue-100 dark:border-white/10 shadow-sm";
+  if (n.includes("indonesia")) {
+    return (
+      <span className={ring}>
+        <svg viewBox="0 0 20 20" className="w-full h-full rounded-full overflow-hidden">
+          <rect width="20" height="10" fill="#e5383b" />
+          <rect y="10" width="20" height="10" fill="#ffffff" />
+        </svg>
+      </span>
+    );
+  }
+  if (n.includes("inggris") || n.includes("english")) {
+    return (
+      <span className={ring}>
+        <svg viewBox="0 0 60 60" className="w-full h-full rounded-full overflow-hidden">
+          <rect width="60" height="60" fill="#1f3a93" />
+          <path d="M0 0 60 60M60 0 0 60" stroke="#fff" strokeWidth="12" />
+          <path d="M0 0 60 60M60 0 0 60" stroke="#d62839" strokeWidth="4" />
+          <path d="M30 0v60M0 30h60" stroke="#fff" strokeWidth="18" />
+          <path d="M30 0v60M0 30h60" stroke="#d62839" strokeWidth="10" />
+        </svg>
+      </span>
+    );
+  }
+  return (
+    <span className={`${ring} flex items-center justify-center text-xs font-black text-blue-700 dark:text-blue-200`}>
+      {name.slice(0, 2).toUpperCase()}
+    </span>
+  );
+}
+
+/** Languages card: round flags and level chips, with a vertical label like Experience. */
+function LanguagesCard({ languages, lang }: { languages: SpokenLanguage[]; lang: Lang }) {
+  const chip = [
+    "bg-blue-100 text-blue-700 dark:bg-blue-500/20 dark:text-blue-200",
+    "bg-sky-100 text-sky-800 dark:bg-sky-500/20 dark:text-sky-100",
+  ];
+  return (
+    <CollageCard tilt={-1.5} delay={0.2} className="order-3 lg:order-none w-full max-w-[300px] mx-auto lg:mx-0 lg:self-end bg-white/90 dark:bg-[#2a1d33]/90 p-3.5 pr-12 overflow-hidden">
+      <span
+        aria-hidden
+        className="absolute right-0 top-0 bottom-0 w-9 flex items-center justify-center bg-gradient-to-b from-blue-200 to-sky-200 dark:from-blue-500/30 dark:to-sky-500/30 text-blue-700 dark:text-blue-100 font-black text-[10px] tracking-[0.2em] [writing-mode:vertical-rl]"
+      >
+        {L(lang, "BAHASA", "LANGUAGES")}
+      </span>
+      <div className="flex items-center gap-2.5 min-h-[6rem]">
+        <ul className="space-y-2 min-w-0">
+          {languages.map((l, i) => (
+            <li key={`${l.name}-${i}`} className="flex items-center gap-2.5 min-w-0">
+              <LanguageFlag name={l.name} />
+              <div className="min-w-0">
+                <p className="text-sm font-bold text-slate-800 dark:text-white leading-tight truncate">{l.name}</p>
+                {l.level && (
+                  <span className={`mt-1 inline-block px-2.5 py-0.5 rounded-full text-[11px] font-bold ${chip[i % chip.length]}`}>{l.level}</span>
+                )}
+              </div>
+            </li>
+          ))}
+        </ul>
+      </div>
+    </CollageCard>
   );
 }
 
@@ -258,10 +375,7 @@ export function HomeSection({
   const toolSkills = skills
     .filter((s) => !isSoft(s))
     .sort((a, b) => Number(!!getSkillIconUrl(b)) - Number(!!getSkillIconUrl(a)));
-  const languages = tv(profile.languages, lang)
-    .split(",")
-    .map((x) => x.trim())
-    .filter(Boolean);
+  const languages = parseLanguages(tv(profile.languages, lang));
 
   const open = (page: HomeDetailPage) => (onOpenDetail ? () => onOpenDetail(page) : undefined);
   const reduceMotion = useReducedMotion();
@@ -276,6 +390,7 @@ export function HomeSection({
 
   return (
     <section id="home" className="relative w-full max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-24 md:pt-28 pb-14 md:pb-20 overflow-hidden">
+      <SkyDecor reduceMotion={reduceMotion} />
       <div className="relative">
         {/* Soft morphing blob the cards are pinned around */}
         <div aria-hidden className="absolute -inset-x-[6%] md:inset-x-[4%] lg:inset-x-[10%] top-[16rem] h-[34rem] lg:h-auto lg:top-0 lg:bottom-0 pointer-events-none dark:opacity-30">
@@ -321,8 +436,8 @@ export function HomeSection({
         </div>
 
         <div className="relative grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-5 items-start">
-          {/* ---------- Left column: photo + experience */}
-          <div className="contents lg:flex lg:col-span-4 lg:flex-col lg:gap-12 lg:pt-6">
+          {/* ---------- Right column: photo, experience, languages */}
+          <div className="contents lg:flex lg:col-span-4 lg:col-start-9 lg:row-start-1 lg:flex-col lg:gap-12 lg:pt-6">
             <CollageCard tilt={-3} className="order-1 lg:order-none bg-white/90 dark:bg-[#2a1d33]/90 p-2.5 max-w-[220px] sm:max-w-[240px] lg:max-w-[220px] mx-auto w-full">
               <div className="relative aspect-[3/4] rounded-[1.1rem] overflow-hidden bg-gradient-to-b from-blue-100 via-sky-100 to-cyan-100 dark:from-blue-500/20 dark:to-[#2a1d33] dark:via-[#2a1d33]">
                 {profile.avatarUrl || photos.length > 0 ? (
@@ -364,7 +479,7 @@ export function HomeSection({
               {onOpenDetail && <OpenHint label={L(lang, `Lihat detail (${experiences.length})`, `View details (${experiences.length})`)} className="text-blue-700 dark:text-blue-200" />}
             </CollageCard>
 
-            {languages.length > 0 && <LanguageBubble languages={languages} lang={lang} reduceMotion={reduceMotion} />}
+            {languages.length > 0 && <LanguagesCard languages={languages} lang={lang} />}
           </div>
 
           {/* ---------- Centre: the greeting, sitting on the blob */}
@@ -376,23 +491,17 @@ export function HomeSection({
             className="order-2 lg:order-none relative z-10 lg:col-span-4 lg:col-start-5 lg:row-start-1 text-center lg:pt-16 px-2"
           >
             <p className="text-2xl md:text-3xl font-black tracking-tight text-blue-700 dark:text-blue-200">Hi!</p>
-            <h2 className={`text-3xl md:text-4xl font-black tracking-tight pb-1 mb-3 ${GRADIENT_TEXT}`}>
+            <h2 className={`text-3xl md:text-4xl font-black tracking-tight pb-1 mb-3 lg:mb-8 ${GRADIENT_TEXT}`}>
               {L(lang, "Saya", "I'm")} {firstName}
             </h2>
             {subtitle && (
               <p className="text-xs md:text-sm font-bold uppercase tracking-widest text-blue-600 dark:text-blue-300 mb-4">{subtitle}</p>
             )}
-            <p className="text-slate-700 dark:text-slate-300 text-sm md:text-base leading-relaxed font-medium">{tv(profile.aboutMe, lang)}</p>
-            {tv(profile.heroBadge, lang) && (
-              <p className="mt-5 inline-flex items-center gap-2 px-4 py-2 rounded-full bg-white/80 dark:bg-[#2a1d33]/80 text-xs md:text-sm font-semibold text-blue-700 dark:text-blue-200">
-                <span className="relative flex h-2 w-2">
-                  <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-blue-400 opacity-60" />
-                  <span className="relative inline-flex rounded-full h-2 w-2 bg-blue-500" />
-                </span>
-                {tv(profile.heroBadge, lang)}
-              </p>
-            )}
-
+            <div className="space-y-3 text-slate-700 dark:text-slate-300 text-sm md:text-base leading-relaxed font-medium">
+              {splitParagraphs(tv(profile.aboutMe, lang)).map((para, i) => (
+                <p key={i}>{para}</p>
+              ))}
+            </div>
             <div className="mt-7 flex flex-wrap items-center justify-center gap-3">
               <button
                 onClick={onContact}
@@ -440,8 +549,8 @@ export function HomeSection({
             )}
           </motion.div>
 
-          {/* ---------- Right column: certifications, education, skills (all general info lives on Home) */}
-          <div className="contents lg:flex lg:col-span-4 lg:flex-col lg:gap-6">
+          {/* ---------- Left column: certifications, education, skills */}
+          <div className="contents lg:flex lg:col-span-4 lg:col-start-1 lg:row-start-1 lg:flex-col lg:gap-6 lg:pt-20">
             {certifications.length > 0 && (
               <CollageCard tilt={3} delay={0.1} onOpen={open("certifications")} openLabel={L(lang, "Lihat detail sertifikat & prestasi", "View certificates & awards")} className="order-5 lg:order-none group bg-gradient-to-br from-amber-100 via-yellow-50 to-white dark:from-amber-500/15 dark:to-[#2a1d33] dark:via-[#2a1d33] p-5">
                 <CardHeading className="text-amber-700 dark:text-amber-200 flex items-center gap-2">
@@ -544,11 +653,6 @@ export function HomeSection({
                   {L(lang, "Keahlian & Tools", "Skills & Tools")}
                 </p>
                 <ToolsNetwork skills={toolSkills} reduceMotion={reduceMotion} />
-                {onOpenDetail && (
-                  <div className="text-center">
-                    <OpenHint label={L(lang, `Lihat detail (${skills.length})`, `View details (${skills.length})`)} className="text-blue-700 dark:text-blue-200" />
-                  </div>
-                )}
               </div>
             )}
 

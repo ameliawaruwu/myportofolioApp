@@ -1,10 +1,11 @@
 // Landing page sections, laid out after the reference portfolio
 // (collage-board Home/intro, hover-fill Skills, centred timeline,
-// draggable project stack, certificate marquee, big-type Contact) but in the
+// project slider, certificate marquee, big-type Contact) but in the
 // site's soft pastel palette and fed entirely by this portfolio's CMS data.
-import React, { useMemo, useState } from "react";
+import React, { useState } from "react";
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import {
+  ArrowLeft,
   ArrowRight,
   ArrowUpRight,
   Award,
@@ -18,10 +19,10 @@ import {
   Lock,
   Mail,
   MessageSquare,
+  Play,
   Send,
   Trophy,
 } from "lucide-react";
-import Stack from "./Stack";
 import { convertDriveToDirectImage, getSkillIconUrl } from "../AboutPhotoCarousel";
 import type { Certification, Education, Experience, ProfileSettings, Project, Skill } from "../../types";
 import { certCategoryLabel } from "../../types";
@@ -306,14 +307,14 @@ export function ExperienceSection({
 
 // ---------------------------------------------------------------- PROJECTS
 
-/** Project screenshot in a soft white frame; falls back to big initials when missing or broken. */
+/** Screenshot inside the browser mockup; falls back to big initials when missing or broken. */
 function ProjectVisual({ project }: { project: Project }) {
   const [broken, setBroken] = useState(false);
   if (!project.imageUrl || broken) {
     return (
-      <span className="relative w-20 h-20 md:w-24 md:h-24 rounded-2xl bg-white dark:bg-[#2a1d33] border border-white dark:border-white/10 shadow-lg shadow-blue-200/50 dark:shadow-none rotate-[-4deg] flex items-center justify-center">
-        <span className={`text-4xl md:text-5xl font-black ${GRADIENT_TEXT}`}>{project.title.slice(0, 2).toUpperCase()}</span>
-      </span>
+      <div className="w-full h-full flex items-center justify-center bg-gradient-to-br from-blue-50 via-white to-sky-50 dark:from-blue-500/10 dark:via-[#2a1d33] dark:to-sky-500/10">
+        <span className={`text-6xl md:text-7xl font-black ${GRADIENT_TEXT}`}>{project.title.slice(0, 2).toUpperCase()}</span>
+      </div>
     );
   }
   return (
@@ -321,106 +322,71 @@ function ProjectVisual({ project }: { project: Project }) {
       src={convertDriveToDirectImage(project.imageUrl)}
       alt={project.title}
       draggable={false}
+      loading="lazy"
       onError={() => setBroken(true)}
-      className="relative max-w-full max-h-full object-contain rounded-xl border-4 border-white dark:border-white/10 bg-white shadow-lg shadow-blue-200/50 dark:shadow-none"
+      className="w-full h-full object-cover object-top select-none"
     />
   );
 }
+
+/** Small hand-drawn style spark lines used as decoration next to the counter. */
+function Sparks({ className = "" }: { className?: string }) {
+  return (
+    <svg aria-hidden viewBox="0 0 40 40" className={`pointer-events-none ${className}`} fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round">
+      <path d="M20 4v9" />
+      <path d="M33 11l-6 6" />
+      <path d="M36 25h-9" />
+    </svg>
+  );
+}
+
+const SLIDE = {
+  enter: (dir: number) => ({ opacity: 0, x: dir > 0 ? 60 : -60 }),
+  center: { opacity: 1, x: 0 },
+  exit: (dir: number) => ({ opacity: 0, x: dir > 0 ? -60 : 60 }),
+};
 
 export function ProjectsSection({
   projects,
   lang,
   loading,
   onSeeAll,
+  onOpenProject,
+  skills = [],
 }: {
   projects: Project[];
   lang: Lang;
   loading: boolean;
   onSeeAll: () => void;
+  onOpenProject?: (id: string) => void;
+  skills?: Skill[];
 }) {
-  const cards = useMemo(
-    () =>
-      projects.map((p, i) => {
-        const tone = TONES[i % TONES.length];
-        return (
-          <div
-            key={p.id}
-            className="w-full h-full flex flex-col rounded-[1.5rem] border border-white dark:border-white/10 bg-white dark:bg-[#2a1d33] shadow-xl shadow-blue-200/50 dark:shadow-none overflow-hidden select-none transform-gpu"
-          >
-            {/* top bar: soft window chrome with the project number */}
-            <div className="flex items-center justify-between px-5 py-2.5 border-b border-blue-50 dark:border-white/10">
-              <div className="flex gap-1.5">
-                <span className="w-3 h-3 rounded-full bg-blue-300" />
-                <span className="w-3 h-3 rounded-full bg-amber-200" />
-                <span className="w-3 h-3 rounded-full bg-sky-300" />
-              </div>
-              <span className={`text-[11px] font-black tracking-[0.2em] ${tone.text}`}>
-                {String(i + 1).padStart(2, "0")} / {String(projects.length).padStart(2, "0")}
-              </span>
-            </div>
+  const reduce = useReducedMotion();
+  const [[index, dir], setSlide] = useState<[number, number]>([0, 0]);
+  const count = projects.length;
+  const i = count ? ((index % count) + count) % count : 0;
+  const p = projects[i];
 
-            {/* visual block: pastel gradient, image in a white frame */}
-            <div className={`relative w-full h-[42%] shrink-0 flex items-center justify-center p-5 bg-gradient-to-br ${tone.fill} overflow-hidden`}>
-              <SoftDecor />
-              <span
-                aria-hidden
-                className="absolute right-4 bottom-0 text-[5rem] md:text-[6.5rem] leading-[0.8] font-black text-white/80 dark:text-white/10 pointer-events-none"
-              >
-                {String(i + 1).padStart(2, "0")}
-              </span>
-              <ProjectVisual project={p} />
-            </div>
+  const go = (step: number) => {
+    if (count < 2) return;
+    setSlide(([cur]) => [cur + step, step]);
+  };
+  const goTo = (target: number) => {
+    if (target === i) return;
+    setSlide(([cur]) => [cur + (target - i), target > i ? 1 : -1]);
+  };
 
-            <div className="p-4 md:p-5 flex flex-col flex-1 min-h-0">
-              <h3 className="text-lg md:text-2xl font-black tracking-tight text-slate-800 dark:text-white mb-1.5 line-clamp-1">{p.title}</h3>
-              <p className="text-sm text-slate-600 dark:text-slate-300 font-medium mb-3 line-clamp-2 md:line-clamp-3">{tv(p.description, lang)}</p>
-              {p.skills && p.skills.length > 0 && (
-                <div className="flex flex-wrap gap-1.5 mb-4">
-                  {p.skills.map((s, k) => (
-                    <span
-                      key={s}
-                      className={`px-3 py-1 rounded-full border bg-white/80 dark:bg-white/5 text-[11px] md:text-xs font-semibold ${TONES[(i + k) % TONES.length].chip}`}
-                    >
-                      {s}
-                    </span>
-                  ))}
-                </div>
-              )}
-              <div className="flex flex-wrap items-center gap-2.5 mt-auto">
-                {p.demoUrl && (
-                  <a
-                    href={p.demoUrl}
-                    target="_blank"
-                    rel="noreferrer"
-                    draggable={false}
-                    onClick={(e) => e.stopPropagation()}
-                    className="inline-flex items-center gap-1.5 px-4 py-2 rounded-full bg-gradient-to-r from-blue-600 to-sky-600 text-white text-xs font-semibold shadow-md shadow-blue-500/30 transition-transform hover:scale-105"
-                  >
-                    Live Demo <ArrowUpRight className="w-4 h-4" />
-                  </a>
-                )}
-                {p.repoUrl && (
-                  <a
-                    href={p.repoUrl}
-                    target="_blank"
-                    rel="noreferrer"
-                    draggable={false}
-                    onClick={(e) => e.stopPropagation()}
-                    className="inline-flex items-center gap-1.5 px-4 py-1.5 rounded-full bg-white/80 dark:bg-transparent border-2 border-blue-300 dark:border-blue-400/50 text-blue-700 dark:text-blue-200 text-xs font-semibold transition-transform hover:scale-105"
-                  >
-                    <Github className="w-4 h-4" /> Source Code
-                  </a>
-                )}
-              </div>
-            </div>
-          </div>
-        );
-      }),
-    // The parent re-creates the project array on every render; key on its content
-    // so the stack doesn't reset its order while the user is browsing it.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-    [JSON.stringify(projects), lang]
-  );
+  // Custom icons uploaded in the Skills CMS win over the devicon name match.
+  const iconFor = (name: string) => {
+    const sk = skills.find((s) => s.name.toLowerCase() === name.toLowerCase());
+    return getSkillIconUrl({ name, iconUrl: sk?.iconUrl });
+  };
+
+  const pad = (n: number) => String(n).padStart(2, "0");
+  const tagline = p ? tv(p.tagline, lang) : "";
+  const shownSkills = p?.skills?.slice(0, 3) ?? [];
+  const extraSkills = (p?.skills?.length ?? 0) - shownSkills.length;
+  const anim = reduce ? {} : { custom: dir, variants: SLIDE, initial: "enter", animate: "center", exit: "exit" };
 
   return (
     <section id="projects" className={SECTION}>
@@ -430,51 +396,177 @@ export function ProjectsSection({
         <div className="flex justify-center items-center h-64">
           <div className="w-8 h-8 border-2 border-blue-500 border-t-transparent rounded-full animate-spin" />
         </div>
-      ) : projects.length === 0 ? (
+      ) : !p ? (
         <p className="text-center text-slate-500 dark:text-slate-400 py-20 font-medium">{L(lang, "Belum ada proyek.", "No projects yet.")}</p>
       ) : (
-        <div className="grid lg:grid-cols-12 gap-8 lg:gap-6 items-center">
-          {/* side panel: collage-style intro + counter */}
-          <div className="max-lg:contents lg:col-span-4 lg:order-1 flex flex-col gap-6">
-            <CollageCard tilt={-2} className="order-1 lg:order-none bg-gradient-to-br from-amber-100 via-yellow-50 to-white dark:from-amber-500/15 dark:to-[#2a1d33] dark:via-[#2a1d33] p-5 pt-6">
-              <span className="absolute -top-3.5 left-6 rotate-[-4deg] px-4 py-1 rounded-xl bg-gradient-to-r from-amber-200 to-yellow-100 border border-white text-amber-800 font-black tracking-[0.2em] text-[11px] uppercase shadow-md">
-                {L(lang, "Proyek", "Projects")}
-              </span>
-              <p className={`text-5xl md:text-6xl font-black leading-none mt-2 pb-1 ${GRADIENT_TEXT}`}>{String(projects.length).padStart(2, "0")}</p>
-              <p className="mt-3 text-sm font-medium text-slate-600 dark:text-slate-300 leading-relaxed">
-                {L(
-                  lang,
-                  "Kumpulan karya yang saya bangun, dari ide sampai rilis.",
-                  "A collection of things I've built, from idea to launch."
-                )}
-              </p>
-            </CollageCard>
+        <div
+          className="grid lg:grid-cols-12 gap-10 lg:gap-8 items-center outline-none"
+          tabIndex={0}
+          aria-roledescription="carousel"
+          aria-label={L(lang, "Slider proyek", "Project slider")}
+          onKeyDown={(e) => {
+            if (e.key === "ArrowLeft") go(-1);
+            if (e.key === "ArrowRight") go(1);
+          }}
+        >
+          {/* ---- left: info card ---- */}
+          <div className="lg:col-span-5 order-2 lg:order-1 relative pt-6 pl-2">
+            <div aria-hidden className="absolute inset-x-6 top-10 bottom-0 rounded-[2rem] bg-amber-100 dark:bg-amber-500/10 rotate-[-3deg]" />
+            <span className="absolute top-0 left-6 z-20 rotate-[-6deg] px-4 py-1.5 rounded-xl bg-gradient-to-r from-amber-200 to-yellow-100 border border-white text-amber-800 font-black tracking-[0.15em] text-sm shadow-md">
+              {pad(i + 1)} / {pad(count)}
+            </span>
 
-            <div className="order-3 lg:order-none flex items-center gap-3 rounded-2xl bg-white/70 dark:bg-white/5 border border-white/80 dark:border-white/10 shadow-sm shadow-blue-200/40 dark:shadow-none px-4 py-3">
-              <span className="shrink-0 w-9 h-9 rounded-full bg-gradient-to-br from-sky-400 to-blue-400 text-white shadow-sm flex items-center justify-center">
-                <ArrowRight className="w-4 h-4 -rotate-45" />
-              </span>
-              <p className="text-xs font-semibold text-slate-600 dark:text-slate-400">
-                {L(lang, "Geser atau klik kartu untuk melihat proyek berikutnya", "Drag or click a card to see the next project")}
-              </p>
+            <div className="relative z-10 rounded-[2rem] bg-white/90 dark:bg-[#2a1d33] border border-white dark:border-white/10 shadow-xl shadow-blue-200/50 dark:shadow-none p-6 md:p-8 pt-10 md:pt-11 min-h-[22rem] overflow-hidden">
+              <AnimatePresence mode="wait" custom={dir} initial={false}>
+                <motion.div key={p.id} {...anim} transition={{ duration: 0.3, ease: "easeOut" }} className="flex flex-col h-full">
+                  <div className="flex items-start gap-3">
+                    <h3 className={`text-2xl md:text-3xl font-black tracking-tight leading-tight ${GRADIENT_TEXT}`}>{p.title}</h3>
+                    {onOpenProject && (
+                      <button
+                        onClick={() => onOpenProject(p.id)}
+                        aria-label={L(lang, `Lihat detail ${p.title}`, `View ${p.title} details`)}
+                        className="shrink-0 mt-1 w-8 h-8 rounded-full bg-blue-50 dark:bg-blue-500/10 text-blue-600 dark:text-blue-300 flex items-center justify-center transition-transform hover:scale-110 cursor-pointer"
+                      >
+                        <ArrowUpRight className="w-4 h-4" />
+                      </button>
+                    )}
+                  </div>
+                  {tagline && <p className="mt-2 text-base md:text-lg font-bold text-slate-800 dark:text-white leading-snug">{tagline}</p>}
+                  <p className="mt-3 text-sm text-slate-500 dark:text-slate-400 font-medium leading-relaxed line-clamp-3">{tv(p.description, lang)}</p>
+
+                  {shownSkills.length > 0 && (
+                    <div className="mt-5">
+                      <p className="text-xs font-bold text-sky-600 dark:text-sky-300 mb-2">Tech Stack :</p>
+                      <div className="flex flex-wrap gap-2">
+                        {shownSkills.map((s) => {
+                          const icon = iconFor(s);
+                          return (
+                            <span
+                              key={s}
+                              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full border border-blue-100 dark:border-white/10 bg-white dark:bg-white/5 text-xs font-semibold text-slate-700 dark:text-slate-200"
+                            >
+                              {icon && <img src={icon} alt="" className="w-4 h-4 object-contain" loading="lazy" />}
+                              {s}
+                            </span>
+                          );
+                        })}
+                        {extraSkills > 0 && (
+                          <span className="inline-flex items-center px-3 py-1.5 rounded-full bg-blue-50 dark:bg-blue-500/10 text-xs font-bold text-blue-600 dark:text-blue-300">
+                            +{extraSkills}
+                          </span>
+                        )}
+                      </div>
+                    </div>
+                  )}
+
+                  {(p.demoUrl || p.repoUrl) && (
+                    <div className="mt-6 flex flex-wrap items-center gap-3">
+                      {p.demoUrl && (
+                        <a
+                          href={p.demoUrl}
+                          target="_blank"
+                          rel="noreferrer"
+                          className="group inline-flex items-center gap-2 pl-1.5 pr-4 py-1.5 rounded-full bg-gradient-to-r from-blue-600 to-sky-600 text-white text-sm font-semibold shadow-md shadow-blue-500/30 transition-transform hover:scale-105"
+                        >
+                          <span className="w-7 h-7 rounded-full bg-white/25 flex items-center justify-center">
+                            <Play className="w-3.5 h-3.5 fill-current" />
+                          </span>
+                          Live Demo
+                          <ArrowRight className="w-4 h-4 group-hover:translate-x-0.5 transition-transform" />
+                        </a>
+                      )}
+                      {p.repoUrl && (
+                        <a
+                          href={p.repoUrl}
+                          target="_blank"
+                          rel="noreferrer"
+                          className="inline-flex items-center gap-2 px-4 py-2 rounded-full border-2 border-blue-300 dark:border-blue-400/50 bg-white/80 dark:bg-transparent text-blue-700 dark:text-blue-200 text-sm font-semibold transition-transform hover:scale-105"
+                        >
+                          <Github className="w-4 h-4" /> Source Code
+                        </a>
+                      )}
+                    </div>
+                  )}
+                </motion.div>
+              </AnimatePresence>
             </div>
-
-            <button
-              onClick={onSeeAll}
-              className="order-4 lg:order-none group justify-self-center lg:self-start inline-flex items-center gap-2 px-6 py-3 rounded-full bg-gradient-to-r from-blue-600 to-sky-600 text-white text-sm font-semibold shadow-md shadow-blue-500/30 transition-transform hover:scale-105 cursor-pointer"
-            >
-              {L(lang, `Lihat Semua Proyek (${projects.length})`, `See All Projects (${projects.length})`)}
-              <ArrowRight className="w-4 h-4 group-hover:translate-x-1 transition-transform" />
-            </button>
           </div>
 
-          {/* the stack, sitting on a soft pastel blob */}
-          <div className="lg:col-span-8 order-2 relative">
-            <div aria-hidden className="absolute inset-4 md:inset-8 rounded-[2.5rem] bg-gradient-to-br from-sky-200/70 via-blue-100/50 to-amber-100/60 dark:from-sky-500/10 dark:via-blue-500/5 dark:to-transparent blur-[2px]" />
-            <div aria-hidden className="absolute inset-10 md:inset-14 rounded-[2rem] opacity-40 dark:opacity-20 bg-[radial-gradient(circle,#c084fc_1.2px,transparent_1.6px)] [background-size:16px_16px]" />
-            <div className="relative w-full max-w-[22rem] sm:max-w-md md:max-w-lg mx-auto h-[62vh] min-h-[440px] max-h-[490px]">
-              <Stack key={projects.map((p) => p.id).join()} cards={cards} randomRotation sensitivity={100} sendToBackOnClick />
+          {/* ---- right: browser mockup on a lavender blob ---- */}
+          <div className="lg:col-span-7 order-1 lg:order-2 relative px-6 sm:px-8">
+            <div aria-hidden className="absolute inset-x-0 top-[6%] bottom-[12%] rounded-[45%_55%_50%_50%/55%_45%_55%_45%] bg-gradient-to-br from-sky-200/80 via-sky-100/70 to-blue-100/60 dark:from-sky-500/15 dark:via-sky-500/5 dark:to-blue-500/10" />
+            <Sparks className="absolute top-0 right-6 w-8 h-8 text-amber-300 rotate-[100deg]" />
+
+            <div className="relative">
+              <motion.div
+                className="relative rotate-[2deg] rounded-2xl bg-white dark:bg-[#2a1d33] border border-white dark:border-white/10 shadow-2xl shadow-blue-300/40 dark:shadow-none overflow-hidden touch-pan-y"
+                drag={count > 1 && !reduce ? "x" : false}
+                dragConstraints={{ left: 0, right: 0 }}
+                dragElastic={0.25}
+                onDragEnd={(_, info) => {
+                  if (info.offset.x < -60) go(1);
+                  else if (info.offset.x > 60) go(-1);
+                }}
+              >
+                <div className="flex items-center gap-1.5 px-4 py-2.5 border-b border-blue-50 dark:border-white/10 bg-white dark:bg-[#2a1d33]">
+                  <span className="w-3 h-3 rounded-full bg-rose-400" />
+                  <span className="w-3 h-3 rounded-full bg-amber-300" />
+                  <span className="w-3 h-3 rounded-full bg-emerald-400" />
+                </div>
+                <div className="relative aspect-[16/10] overflow-hidden bg-slate-50 dark:bg-[#1e1424]">
+                  <AnimatePresence mode="popLayout" custom={dir} initial={false}>
+                    <motion.div key={p.id} {...anim} transition={{ duration: 0.35, ease: "easeOut" }} className="absolute inset-0">
+                      <ProjectVisual project={p} />
+                    </motion.div>
+                  </AnimatePresence>
+                </div>
+              </motion.div>
+
+              {count > 1 && (
+                <>
+                  <button
+                    onClick={() => go(-1)}
+                    aria-label={L(lang, "Proyek sebelumnya", "Previous project")}
+                    className="absolute left-0 top-1/2 -translate-x-1/2 -translate-y-1/2 w-11 h-11 md:w-12 md:h-12 rounded-full bg-white dark:bg-[#2a1d33] border border-blue-100 dark:border-white/10 text-blue-600 dark:text-blue-300 shadow-lg shadow-blue-200/60 dark:shadow-none flex items-center justify-center transition-transform hover:scale-110 cursor-pointer"
+                  >
+                    <ArrowLeft className="w-5 h-5" />
+                  </button>
+                  <button
+                    onClick={() => go(1)}
+                    aria-label={L(lang, "Proyek berikutnya", "Next project")}
+                    className="absolute right-0 top-1/2 translate-x-1/2 -translate-y-1/2 w-11 h-11 md:w-12 md:h-12 rounded-full bg-gradient-to-r from-blue-600 to-sky-600 text-white shadow-lg shadow-blue-500/30 flex items-center justify-center transition-transform hover:scale-110 cursor-pointer"
+                  >
+                    <ArrowRight className="w-5 h-5" />
+                  </button>
+                </>
+              )}
             </div>
+
+            {count > 1 && (
+              <div className="relative mt-8 flex justify-center gap-2">
+                {projects.map((proj, k) => (
+                  <button
+                    key={proj.id}
+                    onClick={() => goTo(k)}
+                    aria-label={L(lang, `Proyek ${k + 1}`, `Project ${k + 1}`)}
+                    aria-current={k === i}
+                    className={`h-2.5 rounded-full transition-all cursor-pointer ${
+                      k === i ? "w-8 bg-gradient-to-r from-blue-600 to-sky-600" : "w-2.5 bg-blue-200 dark:bg-white/20 hover:bg-blue-300"
+                    }`}
+                  />
+                ))}
+              </div>
+            )}
+          </div>
+
+          <div className="lg:col-span-12 order-3 flex justify-center">
+            <button
+              onClick={onSeeAll}
+              className="group inline-flex items-center gap-2 px-6 py-3 rounded-full bg-gradient-to-r from-blue-600 to-sky-600 text-white text-sm font-semibold shadow-md shadow-blue-500/30 transition-transform hover:scale-105 cursor-pointer"
+            >
+              {L(lang, `Lihat Semua Proyek (${count})`, `See All Projects (${count})`)}
+              <ArrowRight className="w-4 h-4 group-hover:translate-x-1 transition-transform" />
+            </button>
           </div>
         </div>
       )}

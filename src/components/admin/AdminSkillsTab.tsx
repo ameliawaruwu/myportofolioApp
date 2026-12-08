@@ -19,8 +19,7 @@ export const AdminSkillsTab: React.FC<AdminSkillsTabProps> = ({
 }) => {
   return (
     <div className="space-y-4">
-      <div className="flex items-center justify-between">
-        <h2 className="font-sans font-bold text-lg">{t.adminSkillsTitle}</h2>
+      <div className="flex items-center justify-end">
         <button
           onClick={() => openCmsModal("add", "skills")}
           className="px-4 py-2 rounded-2xl bg-gradient-to-r from-blue-600 to-sky-600 hover:brightness-105 shadow-md shadow-blue-500/25 text-white text-xs font-semibold flex items-center gap-1.5"
@@ -31,10 +30,10 @@ export const AdminSkillsTab: React.FC<AdminSkillsTabProps> = ({
         </button>
       </div>
 
-      <div className="overflow-x-auto border border-blue-100 dark:border-blue-500/20 rounded-3xl">
+      <div className="overflow-x-auto border border-blue-100 dark:border-blue-500/20 rounded-3xl bg-white dark:bg-[#2a1d33]">
         <table className="w-full text-left border-collapse text-xs">
           <thead>
-            <tr className="bg-blue-50 dark:bg-[#2a1d33] text-slate-500 uppercase tracking-wider font-semibold border-b border-blue-100 dark:border-blue-500/20">
+            <tr className="bg-white dark:bg-[#2a1d33] text-slate-500 uppercase tracking-wider font-semibold border-b border-blue-100 dark:border-blue-500/20">
               <th className="px-6 py-3.5">Name</th>
               <th className="px-6 py-3.5">Category</th>
               <th className="px-6 py-3.5 text-center">{t.actions}</th>

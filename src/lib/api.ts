@@ -3,9 +3,9 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
-import { Project, Skill, Education, Experience, Certification, Contact, ProfileSettings, CustomSection } from "../types";
+import { Project, Skill, Education, Experience, Certification, Contact, ProfileSettings } from "../types";
 
-export type MetaCollection = "projects" | "skills" | "experiences" | "educations" | "certifications" | "customSections";
+export type MetaCollection = "projects" | "skills" | "experiences" | "educations" | "certifications";
 
 const API_BASE = "/api";
 
@@ -280,6 +280,7 @@ export const api = {
       const formData = new FormData();
       formData.append("title", proj.title);
       formData.append("description", JSON.stringify(proj.description));
+      formData.append("tagline", JSON.stringify(proj.tagline || { id: "", en: "" }));
       formData.append("demoUrl", proj.demoUrl || "");
       formData.append("repoUrl", proj.repoUrl || "");
       formData.append("skills", JSON.stringify(proj.skills));
@@ -313,6 +314,7 @@ export const api = {
       const formData = new FormData();
       formData.append("title", proj.title);
       formData.append("description", JSON.stringify(proj.description));
+      formData.append("tagline", JSON.stringify(proj.tagline || { id: "", en: "" }));
       formData.append("demoUrl", proj.demoUrl || "");
       formData.append("repoUrl", proj.repoUrl || "");
       formData.append("skills", JSON.stringify(proj.skills));
@@ -370,37 +372,6 @@ export const api = {
 
   async deleteContact(id: string): Promise<{ success: boolean }> {
     const res = await fetch(`${API_BASE}/contacts/${id}`, {
-      method: "DELETE",
-      headers: getHeaders(),
-    });
-    return handleResponse(res);
-  },
-  // Custom Sections (dynamic CMS sections)
-  async getCustomSections(): Promise<CustomSection[]> {
-    const res = await fetch(`${API_BASE}/custom-sections`);
-    return handleResponse(res);
-  },
-
-  async createCustomSection(section: Partial<CustomSection>): Promise<CustomSection> {
-    const res = await fetch(`${API_BASE}/custom-sections`, {
-      method: "POST",
-      headers: getHeaders(),
-      body: JSON.stringify(section),
-    });
-    return handleResponse(res);
-  },
-
-  async updateCustomSection(id: string, section: Partial<CustomSection>): Promise<CustomSection> {
-    const res = await fetch(`${API_BASE}/custom-sections/${id}`, {
-      method: "PUT",
-      headers: getHeaders(),
-      body: JSON.stringify(section),
-    });
-    return handleResponse(res);
-  },
-
-  async deleteCustomSection(id: string): Promise<{ success: boolean }> {
-    const res = await fetch(`${API_BASE}/custom-sections/${id}`, {
       method: "DELETE",
       headers: getHeaders(),
     });

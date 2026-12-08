@@ -1,6 +1,6 @@
 /**
  * Regenerates the English side of every multilingual field in the database
- * from its Indonesian text (profile, projects, experiences, custom sections…).
+ * from its Indonesian text (profile, projects, experiences…).
  *
  *   npm run i18n:translate
  *
@@ -16,7 +16,7 @@ async function main() {
   const data = await loadDB();
   let total = 0;
   total += await translateDeep(data.profileSettings);
-  for (const key of ["skills", "experiences", "educations", "certifications", "projects", "customSections"] as const) {
+  for (const key of ["skills", "experiences", "educations", "certifications", "projects"] as const) {
     total += await translateDeep(data[key]);
   }
   await saveDB(data);
