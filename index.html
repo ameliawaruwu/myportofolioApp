@@ -4,6 +4,18 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <script>
+    // "Situs desktop" di HP: browser mengirim UA desktop tapi layarnya kecil & sentuh.
+    // Paksa lebar tata letak 1280px supaya tampil sama seperti di layar desktop sungguhan.
+    (function () {
+      var ua = navigator.userAgent || "";
+      var shortSide = Math.min(screen.width || 0, screen.height || 0);
+      var desktopUA = !/Mobi|Android|iPhone|iPod/i.test(ua);
+      if (desktopUA && navigator.maxTouchPoints > 0 && shortSide > 0 && shortSide < 600) {
+        document.querySelector('meta[name="viewport"]').setAttribute("content", "width=1280");
+      }
+    })();
+  </script>
   <title>Amelia Waruwu · Portfolio</title>
   <meta name="description" content="Portofolio Amelia Waruwu — Full-Stack Web Developer & Frontend Specialist. Proyek, keahlian, pengalaman, dan sertifikat." />
   <meta name="author" content="Amelia Waruwu" />
