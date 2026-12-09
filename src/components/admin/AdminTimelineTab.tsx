@@ -104,7 +104,7 @@ export const AdminTimelineTab: React.FC<AdminTimelineTabProps> = ({
             <thead>
               <tr className="bg-white dark:bg-[#2a1d33] text-slate-500 uppercase tracking-wider font-semibold border-b border-blue-100 dark:border-blue-500/20">
                 <th className="px-6 py-3.5">Institution</th>
-                <th className="px-6 py-3.5">Gelar &amp; IPK</th>
+                <th className="px-6 py-3.5">Program Studi &amp; IPK</th>
                 <th className="px-6 py-3.5">Years</th>
                 <th className="px-6 py-3.5 text-center">{t.actions}</th>
               </tr>
@@ -119,7 +119,7 @@ export const AdminTimelineTab: React.FC<AdminTimelineTabProps> = ({
                   <tr key={edu.id} className={`hover:bg-blue-50/50 dark:hover:bg-blue-500/5 ${isShown(edu) ? "" : "opacity-50"}`}>
                     <td className="px-6 py-3 font-semibold">{edu.institution}</td>
                     <td className="px-6 py-3">
-                      {edu.degree}
+                      {(edu.degree || "").split(/\s+-\s+/).filter((p) => p.trim() && p.trim() !== "-").join(" - ")}
                       {edu.gpa && <span className="ml-2 px-2 py-0.5 rounded-full bg-blue-50 dark:bg-blue-500/10 text-[10px] font-bold text-blue-700 dark:text-blue-200">IPK {edu.gpa}</span>}
                     </td>
                     <td className="px-6 py-3">{edu.startYear} - {edu.endYear}</td>

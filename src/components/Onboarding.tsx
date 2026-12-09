@@ -1,10 +1,17 @@
 // Opening cover shown once per browser session: a script "Portofolio" title over
 // a glassy folder, swaying flowers, drifting clouds, and butterflies and a bee
-// that fly in and settle on the flowers. "Lihat Portofolio" opens the folder and
-// lets the visitor into the site.
+// that fly in and settle on the flowers. "Lihat Portofolio" plays the opening:
+// the butterflies lift the folder's lid, light glows from inside, and a circle
+// of light grows from the folder until it reveals the site underneath.
 import React, { useEffect, useState } from "react";
-import { AnimatePresence, motion, useReducedMotion } from "motion/react";
-import { ArrowRight } from "lucide-react";
+import { AnimatePresence, animate, motion, useMotionValue, useReducedMotion, useTransform } from "motion/react";
+
+/** How long the butterflies take to reach the folder's top corners after "Lihat Portofolio" is pressed. */
+const CATCH_MS = 750;
+/** How long the lid lifts before the light portal opens. */
+const LIFT_MS = 950;
+
+type Phase = "idle" | "catch" | "lift" | "portal";
 
 interface OnboardingProps {
   name: string;
@@ -15,9 +22,18 @@ interface OnboardingProps {
 export function Onboarding({ name, lang, onDone }: OnboardingProps) {
   const reduce = !!useReducedMotion();
   const [visible, setVisible] = useState(true);
-  const [opening, setOpening] = useState(false);
+  const [phase, setPhase] = useState<Phase>("idle");
+  const opening = phase !== "idle";
+  const lifted = phase === "lift" || phase === "portal";
   const year = new Date().getFullYear();
   const id = lang === "id";
+
+  // Radius (in % of the screen's farthest corner) of the see-through hole the portal cuts in the cover.
+  const hole = useMotionValue(0);
+  const mask = useTransform(hole, (r) => {
+    const edge = Math.min(r, 8);
+    return `radial-gradient(circle at 50% 55%, transparent ${r}%, black ${r + edge}%)`;
+  });
 
   // Keep the page underneath from scrolling while the cover is up.
   useEffect(() => {
@@ -30,8 +46,17 @@ export function Onboarding({ name, lang, onDone }: OnboardingProps) {
 
   const enter = () => {
     if (opening) return;
-    setOpening(true);
-    window.setTimeout(() => setVisible(false), reduce ? 50 : 750);
+    if (reduce) {
+      setPhase("portal");
+      window.setTimeout(() => setVisible(false), 50);
+      return;
+    }
+    setPhase("catch");
+    window.setTimeout(() => setPhase("lift"), CATCH_MS);
+    window.setTimeout(() => {
+      setPhase("portal");
+      animate(hole, 115, { duration: 1.05, ease: [0.55, 0, 0.35, 1], onComplete: () => setVisible(false) });
+    }, CATCH_MS + LIFT_MS);
   };
 
   return (
@@ -43,9 +68,10 @@ export function Onboarding({ name, lang, onDone }: OnboardingProps) {
           aria-modal="true"
           aria-label={id ? "Selamat datang" : "Welcome"}
           className="fixed inset-0 z-[200] overflow-hidden flex items-center justify-center bg-[linear-gradient(165deg,#fde4ee_0%,#f7ecfb_45%,#fff4f8_100%)] dark:bg-[linear-gradient(165deg,#2b1a2c_0%,#241a33_50%,#1e1424_100%)]"
+          style={reduce ? undefined : { maskImage: mask, WebkitMaskImage: mask }}
           initial={{ opacity: 1 }}
-          exit={{ opacity: 0, scale: 1.04 }}
-          transition={{ duration: 0.55, ease: "easeOut" }}
+          exit={{ opacity: 0 }}
+          transition={{ duration: reduce ? 0.4 : 0.2, ease: "easeOut" }}
         >
           {/* Soft colour glows */}
           <div aria-hidden className="absolute inset-0 pointer-events-none">
@@ -75,29 +101,60 @@ export function Onboarding({ name, lang, onDone }: OnboardingProps) {
 
             {/* Script title */}
             <motion.h1
-              className="absolute inset-x-0 top-[1%] text-center font-script leading-none text-[min(15vw,138px)] text-[#a2557a] dark:text-pink-200 drop-shadow-[0_6px_18px_rgba(162,85,122,0.25)] select-none z-10"
-              initial={reduce ? { opacity: 0 } : { clipPath: "inset(0 100% 0 0)", opacity: 1 }}
-              animate={reduce ? { opacity: 1 } : { clipPath: "inset(0 0% 0 0)", opacity: 1 }}
+              className="absolute inset-x-0 top-[3%] text-center font-script leading-[1.15] text-[min(13vw,120px)] text-[#8e3f66] dark:text-pink-100 [text-shadow:0_2px_0_rgba(255,255,255,0.9),0_8px_24px_rgba(162,85,122,0.3)] select-none z-10"
+              // Negative insets so the script's tall swashes are never cut off.
+              initial={reduce ? { opacity: 0 } : { clipPath: "inset(-40% 110% -40% -10%)", opacity: 1 }}
+              animate={reduce ? { opacity: 1 } : { clipPath: "inset(-40% -10% -40% -10%)", opacity: 1 }}
               transition={{ duration: 1.6, delay: 0.35, ease: "easeInOut" }}
             >
               {id ? "Portofolio" : "Portfolio"}
             </motion.h1>
 
-            {/* Folder front (opens on enter) */}
+            {/* Light glowing from inside the folder once the lid is up */}
             <motion.div
-              className="absolute left-[16%] top-[36%] w-[62%] h-[48%] z-20 [perspective:900px]"
+              aria-hidden
+              className="absolute left-[22%] top-[34%] w-[56%] h-[44%] z-[15] rounded-full bg-white dark:bg-pink-100/40 blur-3xl pointer-events-none"
+              initial={{ opacity: 0, scale: 0.6 }}
+              animate={lifted ? { opacity: phase === "portal" ? 1 : 0.85, scale: phase === "portal" ? 1.4 : 1 } : { opacity: 0, scale: 0.6 }}
+              transition={{ duration: 0.8, ease: "easeOut" }}
+            />
+
+            {/* Folder front (the lid the butterflies lift) */}
+            <motion.div
+              className={`absolute left-[16%] top-[36%] w-[62%] h-[48%] [perspective:1200px] ${lifted ? "z-[45]" : "z-20"}`}
               initial={{ opacity: 0, y: 40 }}
               animate={{ opacity: 1, y: 0 }}
               transition={{ duration: 0.7, delay: reduce ? 0 : 0.3, ease: [0.22, 1, 0.36, 1] }}
             >
               <motion.div
                 className="relative w-full h-full"
-                style={{ transformOrigin: "50% 100%" }}
-                animate={opening && !reduce ? { rotateX: 58, y: 18 } : { rotateX: 0, y: 0 }}
-                transition={{ duration: 0.65, ease: [0.65, 0, 0.35, 1] }}
+                style={{ transformOrigin: "50% 0%" }}
+                animate={
+                  lifted
+                    ? { y: "-96%", rotateX: 48, scale: 0.86, opacity: phase === "portal" ? 0 : 1 }
+                    : phase === "catch"
+                      ? { y: -4, rotateX: 4, scale: 1, opacity: 1 }
+                      : { y: 0, rotateX: 0, scale: 1, opacity: 1 }
+                }
+                transition={
+                  lifted
+                    ? { duration: LIFT_MS / 1000, ease: [0.5, 0, 0.2, 1], opacity: { duration: 0.6 } }
+                    : { duration: 0.5, ease: "easeInOut" }
+                }
               >
+                {/* The two butterflies holding the lid's top corners */}
+                {lifted && (
+                  <>
+                    <Carrier color="lilac" className="left-[3%] top-0" />
+                    <Carrier color="pink" className="left-[96%] top-[2%]" />
+                  </>
+                )}
                 <FolderFront />
-                <div className="absolute inset-0 flex flex-col items-center justify-center gap-3 px-4 text-center">
+                <motion.div
+                  className="absolute inset-0 flex flex-col items-center justify-center gap-3 px-4 text-center"
+                  animate={{ opacity: opening ? 0 : 1 }}
+                  transition={{ duration: 0.35 }}
+                >
                   <p className="text-[11px] sm:text-xs font-semibold tracking-[0.25em] uppercase text-white/90 drop-shadow">
                     {id ? "Selamat datang" : "Welcome"}
                   </p>
@@ -105,7 +162,7 @@ export function Onboarding({ name, lang, onDone }: OnboardingProps) {
                     type="button"
                     onClick={enter}
                     autoFocus
-                    className="group px-5 sm:px-7 py-2.5 sm:py-3 rounded-full bg-white/85 hover:bg-white text-[#a2557a] text-sm sm:text-base font-bold shadow-lg shadow-pink-500/20 backdrop-blur flex items-center gap-2 focus:outline-none focus-visible:ring-4 focus-visible:ring-white/70"
+                    className="px-6 sm:px-8 py-2.5 sm:py-3 rounded-full bg-white/85 hover:bg-white text-[#a2557a] text-sm sm:text-base font-bold shadow-lg shadow-pink-500/20 backdrop-blur focus:outline-none focus-visible:ring-4 focus-visible:ring-white/70"
                     whileHover={{ scale: 1.04 }}
                     whileTap={{ scale: 0.97 }}
                     initial={{ opacity: 0, y: 10 }}
@@ -113,17 +170,16 @@ export function Onboarding({ name, lang, onDone }: OnboardingProps) {
                     transition={{ delay: reduce ? 0 : 1.2 }}
                   >
                     {id ? "Lihat Portofolio" : "View Portfolio"}
-                    <ArrowRight size={18} className="transition-transform group-hover:translate-x-1" />
                   </motion.button>
-                </div>
+                </motion.div>
               </motion.div>
             </motion.div>
 
             {/* Chips */}
-            <Chip className="left-[76%] top-[33%] z-[35]" delay={1.4} reduce={reduce}>
+            <Chip className="left-[76%] top-[33%] z-[35]" delay={1.4} reduce={reduce} hide={opening}>
               {year}
             </Chip>
-            <Chip className="left-[30%] top-[86%] z-[35]" delay={1.55} reduce={reduce}>
+            <Chip className="left-[30%] top-[86%] z-[35]" delay={1.55} reduce={reduce} hide={opening}>
               {name}
             </Chip>
 
@@ -137,6 +193,8 @@ export function Onboarding({ name, lang, onDone }: OnboardingProps) {
                 <Butterfly
                   color="pink"
                   leaving={opening}
+                  hidden={lifted}
+                  catchAt={{ left: "75.5%", top: "37%" }}
                   path={{ left: ["112%", "92%", "70%", "86%", "80%"], top: ["-12%", "6%", "24%", "40%", "53%"] }}
                   delay={1.1}
                   duration={5.5}
@@ -144,6 +202,8 @@ export function Onboarding({ name, lang, onDone }: OnboardingProps) {
                 <Butterfly
                   color="lilac"
                   leaving={opening}
+                  hidden={lifted}
+                  catchAt={{ left: "17.9%", top: "36%" }}
                   path={{ left: ["-14%", "8%", "30%", "6%", "14%"], top: ["10%", "-2%", "22%", "44%", "58%"] }}
                   delay={2.2}
                   duration={6}
@@ -261,13 +321,13 @@ function FolderFront() {
   );
 }
 
-function Chip({ className, children, delay, reduce }: { className: string; children: React.ReactNode; delay: number; reduce: boolean }) {
+function Chip({ className, children, delay, reduce, hide }: { className: string; children: React.ReactNode; delay: number; reduce: boolean; hide: boolean }) {
   return (
     <motion.div
       className={`absolute ${className}`}
       initial={{ opacity: 0, scale: 0.8 }}
-      animate={{ opacity: 1, scale: 1 }}
-      transition={{ delay: reduce ? 0 : delay, type: "spring", stiffness: 260, damping: 18 }}
+      animate={hide ? { opacity: 0, scale: 0.9 } : { opacity: 1, scale: 1 }}
+      transition={hide ? { duration: 0.4, ease: "easeOut" } : { delay: reduce ? 0 : delay, type: "spring", stiffness: 260, damping: 18 }}
     >
       <motion.span
         className="block whitespace-nowrap px-3 sm:px-4 py-1 sm:py-1.5 rounded-full bg-white/85 dark:bg-white/90 border border-white shadow-[0_6px_20px_rgba(160,120,200,0.35)] text-[10px] sm:text-sm font-semibold italic text-[#c25a86]"
@@ -328,23 +388,23 @@ function Flower({
         <path d="M100 100 C 104 150, 92 200, 98 262" stroke="#8fbf8f" strokeWidth="6" fill="none" strokeLinecap="round" />
         <path d="M99 190 C 70 170, 52 178, 40 196 C 62 204, 84 202, 99 190 Z" fill="#a9d3a2" />
         {/* Petals */}
+        {/* Each petal is rotated by a static SVG transform around the flower centre
+            (100,92) so every petal stays joined at its base; only the gentle
+            "breathing" scale is animated, anchored at the petal's base. */}
         {petals.map((a, i) => (
-          <motion.path
-            key={a}
-            d="M100 92 C 74 66, 76 26, 100 6 C 124 26, 126 66, 100 92 Z"
-            fill={`url(#${gid})`}
-            stroke="white"
-            strokeOpacity="0.35"
-            strokeWidth="1.5"
-            style={{ transformOrigin: "100px 92px", transformBox: "view-box" }}
-            initial={{ rotate: a, scale: reduce ? 1 : 0.2 }}
-            animate={reduce ? { rotate: a, scale: 1 } : { rotate: a, scale: [1, 1.05, 1] }}
-            transition={
-              reduce
-                ? { duration: 0 }
-                : { scale: { duration: 3.6, repeat: Infinity, ease: "easeInOut", delay: delay + i * 0.18 } }
-            }
-          />
+          <g key={a} transform={`rotate(${a} 100 92)`}>
+            <motion.path
+              d="M100 96 C 70 66, 74 24, 100 4 C 126 24, 130 66, 100 96 Z"
+              fill={`url(#${gid})`}
+              stroke="white"
+              strokeOpacity="0.35"
+              strokeWidth="1.5"
+              style={{ originX: 0.5, originY: 1 }}
+              initial={{ scale: reduce ? 1 : 0.2 }}
+              animate={reduce ? { scale: 1 } : { scale: [1, 1.05, 1] }}
+              transition={reduce ? { duration: 0 } : { duration: 3.6, repeat: Infinity, ease: "easeInOut", delay: delay + i * 0.18 }}
+            />
+          </g>
         ))}
         {/* Petal dots */}
         {[
@@ -413,15 +473,20 @@ function Butterfly({
   delay,
   duration,
   leaving,
+  hidden,
+  catchAt,
 }: {
   color: keyof typeof WING_COLORS;
   path: { left: string[]; top: string[] };
   delay: number;
   duration: number;
+  /** Visitor pressed enter: glide to `catchAt` (a top corner of the folder's lid). */
   leaving: boolean;
+  /** A Carrier inside the folder front takes over from here. */
+  hidden: boolean;
+  catchAt: { left: string; top: string };
 }) {
   const [landed, setLanded] = useState(false);
-  const last = path.left.length - 1;
   return (
     <motion.div
       aria-hidden
@@ -429,10 +494,14 @@ function Butterfly({
       initial={{ left: path.left[0], top: path.top[0] }}
       animate={
         leaving
-          ? { left: path.left[last], top: "-25%" }
+          ? { left: catchAt.left, top: catchAt.top, opacity: hidden ? 0 : 1 }
           : { left: path.left, top: path.top }
       }
-      transition={leaving ? { duration: 0.8, ease: "easeIn" } : { duration, delay, ease: "easeInOut" }}
+      transition={
+        leaving
+          ? { duration: CATCH_MS / 1000, ease: [0.4, 0, 0.2, 1], opacity: { duration: 0 } }
+          : { duration, delay, ease: "easeInOut" }
+      }
       onAnimationComplete={() => !leaving && setLanded(true)}
     >
       <motion.div
@@ -443,6 +512,21 @@ function Butterfly({
         <ButterflySvg color={color} flap={landed && !leaving ? "rest" : "fast"} />
       </motion.div>
     </motion.div>
+  );
+}
+
+/** A butterfly holding a top corner of the lid while it is lifted (sized for the front's box). */
+function Carrier({ color, className }: { color: keyof typeof WING_COLORS; className: string }) {
+  return (
+    <div aria-hidden className={`absolute z-10 w-[14.5%] pointer-events-none ${className}`}>
+      <motion.div
+        className="-translate-x-1/2 -translate-y-1/2"
+        animate={{ rotate: [6, -6, 6], y: [0, -4, 0] }}
+        transition={{ duration: 0.9, repeat: Infinity, ease: "easeInOut" }}
+      >
+        <ButterflySvg color={color} flap="fast" />
+      </motion.div>
+    </div>
   );
 }
 

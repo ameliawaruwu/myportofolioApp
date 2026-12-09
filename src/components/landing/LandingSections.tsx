@@ -2,7 +2,7 @@
 // (collage-board Home/intro, hover-fill Skills, centred timeline,
 // project slider, certificate marquee, big-type Contact) but in the
 // site's soft pastel palette and fed entirely by this portfolio's CMS data.
-import React, { useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import {
   ArrowLeft,
@@ -34,10 +34,10 @@ import {
   SOCIAL_BASE,
   socialUrl,
   socialLinks,
+  contactHandle,
   SECTION,
   CARD,
   GRADIENT_TEXT,
-  OUTLINE,
   TONES,
   GLASS,
   SoftDecor,
@@ -317,15 +317,57 @@ function ProjectVisual({ project }: { project: Project }) {
       </div>
     );
   }
+  const src = convertDriveToDirectImage(project.imageUrl);
+  // Whole screenshot shown (object-contain); a blurred copy fills the leftover space.
   return (
-    <img
-      src={convertDriveToDirectImage(project.imageUrl)}
-      alt={project.title}
-      draggable={false}
-      loading="lazy"
-      onError={() => setBroken(true)}
-      className="w-full h-full object-cover object-top select-none"
-    />
+    <div className="relative w-full h-full">
+      <img aria-hidden src={src} alt="" draggable={false} className="absolute inset-0 w-full h-full object-cover scale-110 blur-2xl opacity-40 select-none" />
+      <img
+        src={src}
+        alt={project.title}
+        draggable={false}
+        loading="lazy"
+        onError={() => setBroken(true)}
+        className="relative w-full h-full object-contain select-none"
+      />
+    </div>
+  );
+}
+
+/** Description clamped to 3 lines, with a "read more" toggle only when it actually overflows. */
+function ExpandableText({ text, lang }: { text: string; lang: Lang }) {
+  const ref = useRef<HTMLParagraphElement>(null);
+  const [expanded, setExpanded] = useState(false);
+  const [overflows, setOverflows] = useState(false);
+
+  useEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+    const check = () => {
+      if (!expanded) setOverflows(el.scrollHeight > el.clientHeight + 1);
+    };
+    check();
+    const ro = new ResizeObserver(check);
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, [text, expanded]);
+
+  return (
+    <div className="mt-3">
+      <p ref={ref} className={`text-sm text-slate-500 dark:text-slate-400 font-medium leading-relaxed text-justify ${expanded ? "" : "line-clamp-3"}`}>
+        {text}
+      </p>
+      {(overflows || expanded) && (
+        <button
+          type="button"
+          onClick={() => setExpanded((v) => !v)}
+          aria-expanded={expanded}
+          className="mt-1 text-sm font-bold text-blue-600 dark:text-blue-300 hover:underline cursor-pointer"
+        >
+          {expanded ? L(lang, "Tampilkan lebih sedikit", "Show less") : L(lang, "Lihat selengkapnya", "Read more")}
+        </button>
+      )}
+    </div>
   );
 }
 
@@ -419,20 +461,9 @@ export function ProjectsSection({
             <div className="relative z-10 rounded-[2rem] bg-white/90 dark:bg-[#2a1d33] border border-white dark:border-white/10 shadow-xl shadow-blue-200/50 dark:shadow-none p-6 md:p-8 pt-10 md:pt-11 min-h-[22rem] overflow-hidden">
               <AnimatePresence mode="wait" custom={dir} initial={false}>
                 <motion.div key={p.id} {...anim} transition={{ duration: 0.3, ease: "easeOut" }} className="flex flex-col h-full">
-                  <div className="flex items-start gap-3">
-                    <h3 className={`text-2xl md:text-3xl font-black tracking-tight leading-tight ${GRADIENT_TEXT}`}>{p.title}</h3>
-                    {onOpenProject && (
-                      <button
-                        onClick={() => onOpenProject(p.id)}
-                        aria-label={L(lang, `Lihat detail ${p.title}`, `View ${p.title} details`)}
-                        className="shrink-0 mt-1 w-8 h-8 rounded-full bg-blue-50 dark:bg-blue-500/10 text-blue-600 dark:text-blue-300 flex items-center justify-center transition-transform hover:scale-110 cursor-pointer"
-                      >
-                        <ArrowUpRight className="w-4 h-4" />
-                      </button>
-                    )}
-                  </div>
+                  <h3 className={`text-2xl md:text-3xl font-black tracking-tight leading-tight ${GRADIENT_TEXT}`}>{p.title}</h3>
                   {tagline && <p className="mt-2 text-base md:text-lg font-bold text-slate-800 dark:text-white leading-snug">{tagline}</p>}
-                  <p className="mt-3 text-sm text-slate-500 dark:text-slate-400 font-medium leading-relaxed line-clamp-3">{tv(p.description, lang)}</p>
+                  <ExpandableText text={tv(p.description, lang)} lang={lang} />
 
                   {shownSkills.length > 0 && (
                     <div className="mt-5">
@@ -717,72 +748,62 @@ export function ContactSection({
   labels: { name: string; email: string; message: string; submit: string; submitting: string; success: string; error: string };
 }) {
   const [showForm, setShowForm] = useState(false);
+
+  const contacts = [
+    ...(profile.contactEmail
+      ? [{ key: "email", name: "Email", Icon: Mail, url: `mailto:${profile.contactEmail}`, handle: profile.contactEmail }]
+      : []),
+    ...socialLinks(profile).map((l) => ({ key: l.key, name: l.label, Icon: l.icon, url: l.url, handle: contactHandle(l.url) })),
+  ];
+
   const input =
     "w-full px-4 py-3 rounded-2xl bg-white dark:bg-[#1e1424] border border-blue-100 dark:border-blue-500/20 text-sm text-slate-800 dark:text-slate-100 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-blue-300";
 
   return (
     <section id="contact" className="relative w-full max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-16 md:py-24 overflow-hidden">
-      <div
-        aria-hidden
-        className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 text-[17vw] md:text-[12vw] xl:text-[10rem] font-black text-blue-500/[0.06] dark:text-blue-300/[0.05] pointer-events-none select-none whitespace-nowrap"
-      >
-        {L(lang, "KONTAK", "CONTACT")}
-      </div>
+      <SectionTitle watermark={L(lang, "KONTAK", "CONTACT")} title={L(lang, "KONTAK SAYA", "CONTACT ME")} />
 
       <div className="relative z-10 flex flex-col items-center text-center">
-        <h2 className="text-[10vw] md:text-5xl xl:text-6xl font-black tracking-tighter leading-[0.95] mb-6 flex flex-col items-center">
-          <span className={GRADIENT_TEXT}>{L(lang, "PUNYA", "HAVE A")}</span>
-          <span className="bg-clip-text italic pr-2" style={OUTLINE}>
-            {L(lang, "PROYEK", "PROJECT")}
-          </span>
-          <span className={`${GRADIENT_TEXT} pb-1`}>{L(lang, "BARU?", "IN MIND?")}</span>
-        </h2>
-        <p className="text-sm md:text-base font-medium text-slate-600 dark:text-slate-300 mb-8 max-w-xl leading-relaxed">
-          {L(
-            lang,
-            "Terbuka untuk kolaborasi, freelance, maupun peluang kerja. Mari wujudkan solusi digital yang berdampak bersama.",
-            "Open to collaborations, freelance work and job opportunities. Let's build impactful digital solutions together."
-          )}
-        </p>
-
-        <div className="flex flex-col sm:flex-row items-center gap-4">
-          {profile.contactEmail && (
-            <a
-              href={`mailto:${profile.contactEmail}`}
-              className="group relative inline-flex items-center overflow-hidden rounded-full border-2 border-blue-400 px-6 py-2.5 md:px-8 md:py-3 text-sm md:text-base font-black uppercase tracking-widest text-blue-700 dark:text-blue-200 transition-colors hover:text-white"
-            >
-              <span className="absolute inset-0 bg-gradient-to-r from-blue-600 to-sky-600 translate-y-[101%] transition-transform duration-300 ease-out group-hover:translate-y-0" />
-              <span className="relative z-10 flex items-center">
-                {L(lang, "Kirim Email", "Email Me")}
-                <ArrowUpRight className="w-5 h-5 ml-2 transition-transform duration-300 group-hover:translate-x-1 group-hover:-translate-y-1" />
-              </span>
-            </a>
-          )}
-          <button
-            onClick={() => setShowForm((v) => !v)}
-            className="inline-flex items-center gap-2 rounded-full px-6 py-3 text-sm font-semibold text-blue-700 dark:text-blue-200 bg-white/80 dark:bg-[#2a1d33]/80 border border-blue-100 dark:border-blue-500/20 hover:border-blue-300 transition-colors cursor-pointer"
-          >
-            <MessageSquare className="w-4 h-4" />
-            {L(lang, "Tulis pesan di sini", "Leave a message here")}
-          </button>
-        </div>
-
-        {socialLinks(profile).length > 0 && (
-          <div className="flex flex-wrap justify-center gap-3 mt-8">
-            {socialLinks(profile).map(({ key, label, icon: Icon, url }) => (
-              <a
-                key={key}
-                href={url}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="inline-flex items-center gap-2 rounded-full px-4 py-2 text-sm font-semibold text-slate-600 dark:text-slate-300 bg-white/80 dark:bg-[#2a1d33]/80 border border-blue-100 dark:border-blue-500/20 hover:border-blue-300 hover:text-blue-700 dark:hover:text-white transition-colors"
+        {/* One soft card holding every contact plus the message button; no divider lines. */}
+        <div className={`${CARD} w-full max-w-3xl p-5 sm:p-7`}>
+          <ul className="grid grid-cols-1 sm:grid-cols-2 gap-x-8 gap-y-5 items-center">
+            {contacts.map((c, i) => (
+              <motion.li
+                key={c.key}
+                initial={{ opacity: 0, y: 12 }}
+                whileInView={{ opacity: 1, y: 0 }}
+                viewport={{ once: true }}
+                transition={{ duration: 0.35, delay: i * 0.06 }}
               >
-                <Icon className="w-4 h-4" />
-                {label}
-              </a>
+                <a
+                  href={c.url}
+                  target={c.url.startsWith("mailto:") ? undefined : "_blank"}
+                  rel="noopener noreferrer"
+                  title={c.name}
+                  aria-label={`${c.name}: ${c.handle}`}
+                  className="group/contact flex items-center gap-4 text-left"
+                >
+                  <span className="shrink-0 w-12 h-12 rounded-full bg-blue-100/80 dark:bg-blue-500/15 text-blue-500 dark:text-blue-300 flex items-center justify-center transition-transform duration-300 group-hover/contact:scale-110">
+                    <c.Icon className="w-6 h-6" />
+                  </span>
+                  <span className="min-w-0">
+                    <span className="block text-[11px] font-bold uppercase tracking-widest text-blue-500 dark:text-blue-300">{c.name}</span>
+                    <span className="block truncate text-sm md:text-base font-medium text-slate-800 dark:text-white group-hover/contact:text-blue-600 dark:group-hover/contact:text-blue-300 transition-colors">{c.handle}</span>
+                  </span>
+                </a>
+              </motion.li>
             ))}
-          </div>
-        )}
+            <li className={`flex justify-center sm:justify-start ${contacts.length % 2 === 0 ? "sm:col-start-2" : ""}`}>
+              <button
+                onClick={() => setShowForm((v) => !v)}
+                className="group inline-flex items-center gap-2.5 rounded-full bg-gradient-to-r from-blue-500 to-sky-500 text-white px-7 py-3 text-sm font-semibold shadow-md shadow-blue-500/30 transition-transform hover:scale-105 cursor-pointer"
+              >
+                <Send className="w-4 h-4" />
+                {showForm ? L(lang, "Tutup Pesan", "Close Message") : L(lang, "Kirim Pesan", "Message Me")}
+              </button>
+            </li>
+          </ul>
+        </div>
 
         {showForm && (
           <motion.form
@@ -834,34 +855,16 @@ export function ContactSection({
 // ---------------------------------------------------------------- FOOTER
 
 export function FooterSection({
-  profile,
-  quote,
   onAdmin,
 }: {
-  profile: ProfileSettings;
-  quote: string;
+  profile?: ProfileSettings;
+  quote?: string;
   onAdmin: () => void;
 }) {
-  const name = profile.fullName || "Amelia Waruwu";
-  const short = name.split(/\s+/)[0].toUpperCase() + ".";
-  const links = socialLinks(profile).filter((l) => l.key !== "whatsapp");
-
   return (
     <footer className="relative w-full border-t border-blue-100 dark:border-blue-500/20">
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 flex flex-col md:flex-row justify-between items-center gap-4 text-sm font-semibold">
-        <div className="flex flex-col sm:flex-row items-center gap-2 sm:gap-6 text-center sm:text-left">
-          <span className={`font-black tracking-tight ${GRADIENT_TEXT}`}>{short}</span>
-          <span className="text-slate-500 dark:text-slate-400">
-            © {new Date().getFullYear()} {name}. All rights reserved.
-          </span>
-          {quote && <span className="italic font-medium text-slate-400 dark:text-slate-500">"{quote}"</span>}
-        </div>
-        <div className="flex items-center gap-5 text-slate-600 dark:text-slate-300">
-          {links.map((l) => (
-            <a key={l.label} href={l.url} target="_blank" rel="noopener noreferrer" className="hover:text-blue-600 dark:hover:text-white transition-colors">
-              {l.label}
-            </a>
-          ))}
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4 flex justify-end items-center">
+        <div className="flex items-center">
           {/* Discreet admin access — icon only, blends with the footer */}
           <button
             onClick={onAdmin}

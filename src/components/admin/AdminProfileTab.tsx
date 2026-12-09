@@ -1,6 +1,6 @@
 import React from "react";
 import { AlertCircle } from "lucide-react";
-import { ImageField, MultiImageField } from "./ImageField";
+import { ImageField } from "./ImageField";
 
 interface AdminProfileTabProps {
   profileForm: any;
@@ -26,7 +26,7 @@ export const AdminProfileTab: React.FC<AdminProfileTabProps> = ({
         {/* SECTION 1: Identitas & Avatar */}
         <div className="space-y-4 pt-2">
           <h3 className="text-xs font-bold uppercase tracking-wider text-blue-600 dark:text-sky-400 border-b border-blue-500/20 pb-2">
-            1. Identitas Pribadi & Avatar Hero
+            1. Identitas &amp; Foto Profil
           </h3>
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             <div className="space-y-1">
@@ -41,53 +41,22 @@ export const AdminProfileTab: React.FC<AdminProfileTabProps> = ({
               />
             </div>
             <ImageField
-              label="Foto Profil Hero"
+              label="Foto Profil (Beranda)"
               value={profileForm.avatarUrl}
               onChange={(url) => setProfileForm((f: any) => ({ ...f, avatarUrl: url }))}
             />
           </div>
-          <div className="grid grid-cols-1 gap-4">
-            <div className="space-y-1">
-              <label className="text-xs font-bold text-slate-500">Status Badge Hero</label>
-              <input
-                type="text"
-                value={profileForm.heroBadgeId}
-                onChange={(e) => setProfileForm({ ...profileForm, heroBadgeId: e.target.value })}
-                className="w-full px-4 py-2.5 rounded-2xl border border-blue-100 dark:border-blue-500/20 bg-transparent text-sm focus:outline-none focus:border-blue-300 focus:ring-2 focus:ring-blue-200/60 dark:focus:border-blue-400/50 dark:focus:ring-blue-500/20"
-                placeholder="Tersedia untuk Kolaborasi"
-              />
-            </div>
-          </div>
+          <p className="text-[11px] text-slate-400">Sapaan "Hi! Saya …" di Beranda diambil otomatis dari nama depan.</p>
         </div>
 
-        {/* SECTION 2: Hero Title & Subtitle */}
+        {/* SECTION 2: Ringkasan & Bio */}
         <div className="space-y-4 pt-2">
           <h3 className="text-xs font-bold uppercase tracking-wider text-blue-600 dark:text-sky-400 border-b border-blue-500/20 pb-2">
-            2. Pengaturan Teks Hero Banner Utama
-          </h3>
-          <p className="text-[11px] text-slate-400">Sapaan "Hi! Saya …" di Beranda diambil otomatis dari Nama Lengkap.</p>
-          <div className="grid grid-cols-1 gap-4">
-            <div className="space-y-1">
-              <label className="text-xs font-bold text-slate-500">{t.placeholderSubId} (*Pisahkan dengan &*)</label>
-              <input
-                type="text"
-                required
-                value={profileForm.heroSubtitleId}
-                onChange={(e) => setProfileForm({ ...profileForm, heroSubtitleId: e.target.value })}
-                className="w-full px-4 py-2.5 rounded-2xl border border-blue-100 dark:border-blue-500/20 bg-transparent text-sm focus:outline-none focus:border-blue-300 focus:ring-2 focus:ring-blue-200/60 dark:focus:border-blue-400/50 dark:focus:ring-blue-500/20"
-              />
-            </div>
-          </div>
-        </div>
-
-        {/* SECTION 3: Tentang Saya Card & Carousel */}
-        <div className="space-y-4 pt-2">
-          <h3 className="text-xs font-bold uppercase tracking-wider text-blue-600 dark:text-sky-400 border-b border-blue-500/20 pb-2">
-            3. Ringkasan & Bio (About Me Section)
+            2. Ringkasan &amp; Bio
           </h3>
           <div className="grid grid-cols-1 gap-4">
             <div className="space-y-1">
-              <label className="text-xs font-bold text-slate-500">Subjudul Kartu</label>
+              <label className="text-xs font-bold text-slate-500">Subjudul di Bawah Nama</label>
               <input
                 type="text"
                 value={profileForm.aboutCardSubtitleId}
@@ -120,19 +89,12 @@ export const AdminProfileTab: React.FC<AdminProfileTabProps> = ({
               placeholder="https://drive.google.com/file/d/.../view?usp=sharing"
             />
           </div>
-          <div className="pt-1">
-            <MultiImageField
-              label="Foto Carousel Tentang Saya"
-              value={String(profileForm.aboutPhotosText || "").split("\n").map((u) => u.trim()).filter(Boolean)}
-              onChange={(urls) => setProfileForm((f: any) => ({ ...f, aboutPhotosText: urls.join("\n") }))}
-            />
-          </div>
         </div>
 
-        {/* SECTION 4: Kontak & Sosial Media */}
+        {/* SECTION 3: Kontak & Sosial Media */}
         <div className="space-y-4 pt-2">
           <h3 className="text-xs font-bold uppercase tracking-wider text-blue-600 dark:text-sky-400 border-b border-blue-500/20 pb-2">
-            4. Kontak &amp; Sosial Media
+            3. Kontak &amp; Sosial Media
           </h3>
           <p className="text-[11px] text-slate-400">Kosongkan kolom yang tidak ingin ditampilkan di halaman publik.</p>
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
@@ -145,7 +107,7 @@ export const AdminProfileTab: React.FC<AdminProfileTabProps> = ({
                 className="w-full px-4 py-2.5 rounded-2xl border border-blue-100 dark:border-blue-500/20 bg-transparent text-sm focus:outline-none focus:border-blue-300 focus:ring-2 focus:ring-blue-200/60 dark:focus:border-blue-400/50 dark:focus:ring-blue-500/20"
                 placeholder="nama@email.com"
               />
-              <p className="text-[11px] text-slate-400">Ditampilkan sebagai tombol "Kirim Email".</p>
+              <p className="text-[11px] text-slate-400">Ditampilkan di bagian Kontak.</p>
             </div>
             <div className="space-y-1">
               <label className="text-xs font-bold text-slate-500">Instagram</label>
@@ -197,7 +159,7 @@ export const AdminProfileTab: React.FC<AdminProfileTabProps> = ({
         {/* Languages spoken (shown as a card on Home) */}
         <div className="space-y-4 pt-2">
           <h3 className="text-xs font-bold uppercase tracking-wider text-blue-600 dark:text-sky-400 border-b border-blue-500/20 pb-2">
-            Bahasa yang Dikuasai
+            4. Bahasa yang Dikuasai
           </h3>
           <div className="grid grid-cols-1 gap-4">
             <div className="space-y-1">
@@ -212,25 +174,6 @@ export const AdminProfileTab: React.FC<AdminProfileTabProps> = ({
             </div>
           </div>
           <p className="text-[11px] text-slate-400">Pisahkan dengan koma; tingkat kemahiran opsional dalam kurung, mis. Inggris (Menengah). Kosongkan untuk menyembunyikan kartu Bahasa di Beranda.</p>
-        </div>
-
-        {/* SECTION 5: Motto & Footer */}
-        <div className="space-y-4 pt-2">
-          <h3 className="text-xs font-bold uppercase tracking-wider text-blue-600 dark:text-sky-400 border-b border-blue-500/20 pb-2">
-            5. Motto & Pengaturan Footer
-          </h3>
-          <div className="grid grid-cols-1 gap-4">
-            <div className="space-y-1">
-              <label className="text-xs font-bold text-slate-500">Motto Footer</label>
-              <input
-                type="text"
-                value={profileForm.footerQuoteId}
-                onChange={(e) => setProfileForm({ ...profileForm, footerQuoteId: e.target.value })}
-                className="w-full px-4 py-2.5 rounded-2xl border border-blue-100 dark:border-blue-500/20 bg-transparent text-sm focus:outline-none focus:border-blue-300 focus:ring-2 focus:ring-blue-200/60 dark:focus:border-blue-400/50 dark:focus:ring-blue-500/20"
-                placeholder="Berkomitmen pada arsitektur bersih berkinerja tinggi"
-              />
-            </div>
-          </div>
         </div>
 
         {cmsMessage && (

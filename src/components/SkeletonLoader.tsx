@@ -25,7 +25,7 @@ export function ProfileSkeleton() {
 
 export function BentoSkeleton() {
   return (
-    <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+    <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
       <div className="md:col-span-2 p-6 rounded-2xl border border-slate-100 dark:border-zinc-900 bg-white dark:bg-zinc-900 space-y-4">
         <SkeletonBlock className="h-8 w-1/3" />
         <SkeletonBlock className="h-4 w-full" />
@@ -61,7 +61,7 @@ export function TimelineSkeleton() {
 
 export function ProjectGridSkeleton() {
   return (
-    <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+    <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
       {Array.from({ length: 3 }).map((_, i) => (
         <div key={i} className="rounded-2xl border border-slate-100 dark:border-zinc-900 bg-white dark:bg-zinc-900 overflow-hidden space-y-4">
           <SkeletonBlock className="aspect-video w-full rounded-b-none" />

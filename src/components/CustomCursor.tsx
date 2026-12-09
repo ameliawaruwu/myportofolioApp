@@ -57,7 +57,7 @@ export function CustomCursor() {
   const ringScale = pressed ? 0.8 : hovering ? 1.8 : 1;
 
   return (
-    <div aria-hidden className="pointer-events-none fixed inset-0 z-[150]" style={{ opacity: shown ? 1 : 0, transition: "opacity .2s" }}>
+    <div aria-hidden className="pointer-events-none fixed inset-0 z-[300]" style={{ opacity: shown ? 1 : 0, transition: "opacity .2s" }}>
       {/* trailing ring */}
       <motion.div
         className="absolute top-0 left-0 w-8 h-8 -ml-4 -mt-4 rounded-full border-2 border-blue-500/70 dark:border-sky-300/70"

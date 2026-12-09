@@ -380,14 +380,6 @@ export function HomeSection({
   const open = (page: HomeDetailPage) => (onOpenDetail ? () => onOpenDetail(page) : undefined);
   const reduceMotion = useReducedMotion();
 
-  const contacts = [
-    profile.contactEmail && { icon: <Mail className="w-4 h-4" />, name: "Email", label: profile.contactEmail, url: `mailto:${profile.contactEmail}` },
-    // Home keeps it short: email, Instagram and LinkedIn only (the rest live in Contact).
-    ...socialLinks(profile)
-      .filter((l) => l.key === "instagram" || l.key === "linkedin")
-      .map(({ icon: Icon, label, url }) => ({ icon: <Icon className="w-4 h-4" />, name: label, label: contactHandle(url), url })),
-  ].filter(Boolean) as { icon: React.ReactNode; name: string; label: string; url: string }[];
-
   return (
     <section id="home" className="relative w-full max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-24 md:pt-28 pb-14 md:pb-20 overflow-hidden">
       <SkyDecor reduceMotion={reduceMotion} />
@@ -520,33 +512,6 @@ export function HomeSection({
                 </a>
               )}
             </div>
-
-            {contacts.length > 0 && (
-              <div className="mt-9">
-                <p className="text-2xl md:text-3xl font-black tracking-[0.18em] text-white mb-4 [text-shadow:2px_2px_0_#e070a2,-1px_-1px_0_#e070a2,1px_-1px_0_#e070a2,-1px_1px_0_#e070a2]">
-                  {L(lang, "KONTAK SAYA", "CONTACT ME")}
-                </p>
-                <ul className="inline-flex flex-col items-start gap-2.5 text-sm font-semibold text-slate-700 dark:text-slate-200">
-                  {contacts.map((c) => (
-                    <li key={c.url}>
-                      <a
-                        href={c.url}
-                        target={c.url.startsWith("mailto:") ? undefined : "_blank"}
-                        rel="noopener noreferrer"
-                        title={c.name}
-                        aria-label={`${c.name}: ${c.label}`}
-                        className="group/contact max-w-full inline-flex items-center gap-3 hover:text-blue-600 dark:hover:text-blue-300 transition-colors"
-                      >
-                        <span className="shrink-0 w-8 h-8 rounded-full bg-white/90 dark:bg-white/10 border border-blue-200 dark:border-blue-400/30 shadow-sm flex items-center justify-center text-blue-600 dark:text-blue-300 transition-transform group-hover/contact:scale-110">
-                          {c.icon}
-                        </span>
-                        <span className="text-left truncate max-w-[15rem]">{c.label}</span>
-                      </a>
-                    </li>
-                  ))}
-                </ul>
-              </div>
-            )}
           </motion.div>
 
           {/* ---------- Left column: certifications, education, skills */}
@@ -596,9 +561,10 @@ export function HomeSection({
               </CardHeading>
               {educations.length === 0 && <p className="relative text-sm text-slate-500">-</p>}
               <div className="relative space-y-4">
-                {educations.slice(0, 2).map((e) => {
+                {/* Beranda shows only the latest (college) entry; the rest, e.g. high school, stay on the detail page. */}
+                {educations.slice(0, 1).map((e) => {
                   const gpaValue = e.gpa?.split(/\s/)[0];
-                  const [degreeTitle, major] = (e.degree || "").split(/\s+-\s+/);
+                  const [degreeTitle, major] = (e.degree || "").split(/\s+-\s+/).filter((p) => p.trim() && p.trim() !== "-");
                   return (
                     <div key={e.id} className="flex items-center gap-4">
                       {/* medal: gradient ring around a cap icon */}

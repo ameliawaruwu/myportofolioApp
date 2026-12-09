@@ -960,18 +960,27 @@ async function seedDatabaseIfEmpty() {
     const data = await loadDB();
     let modified = false;
 
-    // 1. Seed default user if empty
-    // The first admin comes from ADMIN_EMAIL / ADMIN_PASSWORD in .env (never hardcoded).
-    if (data.users.length === 0) {
-      const email = process.env.ADMIN_EMAIL;
-      const password = process.env.ADMIN_PASSWORD;
-      if (email && password && password.length >= 8) {
-        data.users.push({ id: "admin_1", email, password: await bcrypt.hash(password, 12) });
-        console.log(`Created admin account for ${email}.`);
+    // 1. Admin account from ADMIN_EMAIL / ADMIN_PASSWORD in .env (never hardcoded).
+    // Runs on every start, so a fresh deploy always gets this account, and changing
+    // ADMIN_PASSWORD in the server's env resets its password on the next restart.
+    const adminEmail = process.env.ADMIN_EMAIL?.trim();
+    const adminPassword = process.env.ADMIN_PASSWORD;
+    if (adminEmail && adminPassword && adminPassword.length >= 8) {
+      const existing = data.users.find((u: any) => String(u.email).toLowerCase() === adminEmail.toLowerCase());
+      if (!existing) {
+        const taken = new Set(data.users.map((u: any) => u.id));
+        let n = data.users.length + 1;
+        while (taken.has(`admin_${n}`)) n++;
+        data.users.push({ id: `admin_${n}`, email: adminEmail, password: await bcrypt.hash(adminPassword, 12) });
+        console.log(`Created admin account for ${adminEmail}.`);
         modified = true;
-      } else {
-        console.warn("No admin account yet: set ADMIN_EMAIL and ADMIN_PASSWORD (min 8 chars) in .env and restart.");
+      } else if (!(await bcrypt.compare(adminPassword, existing.password || ""))) {
+        existing.password = await bcrypt.hash(adminPassword, 12);
+        console.log(`Updated the password of admin ${adminEmail} from ADMIN_PASSWORD.`);
+        modified = true;
       }
+    } else if (data.users.length === 0) {
+      console.warn("No admin account yet: set ADMIN_EMAIL and ADMIN_PASSWORD (min 8 chars) in .env and restart.");
     }
 
     // 2. Seed default profile settings if empty

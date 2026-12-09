@@ -97,9 +97,47 @@ const TERM_FIXES: Array<[RegExp, string]> = [
   [/\bCSS tailwind\b/gi, "Tailwind CSS"],
   [/\b(?:Node\. ?js|No\.js)\b/gi, "Node.js"],
   [/\bautenations?\b/gi, "authentication"],
-  [/\bautentication\b/gi, "authentication"],
+  [/\baut(?:h)?entic?i?ations?\b/gi, "authentication"],
+  [/\bin a central way\b/gi, "centrally"],
+  [/\bBerkomitment(?: on)?\b/g, "Committed to"],
+  [/\b(\w+)-man team\b/gi, "$1-person team"],
+  [/^(\w+) Narration$/, "$1's Story"],
 ];
 const fixTerms = (t: string) => TERM_FIXES.reduce((acc, [re, to]) => acc.replace(re, to), t);
+
+// English loanwords inside Indonesian text that the model garbles ("insight" -> "a scan");
+// swapped for the Indonesian word first, which it translates well.
+const LOANWORDS: Array<[RegExp, string]> = [
+  [/\binsights?\b/gi, "wawasan"],
+  [/\bloading page\b/gi, "pemuatan halaman"],
+];
+
+// Product names and English feature names the model mangles ("KroomSpace" -> "Kroom Shannon",
+// "AI Analysis" -> "Al-Dictional"): a CamelCase word, or an acronym plus the capitalized words
+// after it. They are swapped for placeholders the model copies as is, then put back.
+const PROTECTED = /\b(?:[A-Z]{2,}[a-z]*(?:\s+[A-Z][a-z]+)*|[A-Z]?[a-z]+[A-Z][A-Za-z]*)\b/g;
+const placeholder = (i: number) => "ZQ" + String.fromCharCode(65 + i);
+
+async function translateSentence(core: string, tr: Translator): Promise<string> {
+  const src = LOANWORDS.reduce((acc, [re, to]) => acc.replace(re, to), core);
+  const terms: string[] = [];
+  const masked = src.replace(PROTECTED, (m) => {
+    let i = terms.indexOf(m);
+    if (i < 0) i = terms.push(m) - 1;
+    return i < 26 ? placeholder(i) : m;
+  });
+  if (terms.length) {
+    const [res] = await tr(masked);
+    let out = res?.translation_text ?? "";
+    // Only trust the masked run when every placeholder came back.
+    if (terms.every((_, i) => new RegExp(`\\b${placeholder(i)}\\b`, "i").test(out))) {
+      terms.forEach((t, i) => (out = out.replace(new RegExp(`\\b${placeholder(i)}\\b`, "gi"), t)));
+      return fixTerms(out);
+    }
+  }
+  const [res] = await tr(src);
+  return fixTerms(res?.translation_text ?? core);
+}
 
 // The caller already decided the whole text is Indonesian, so every sentence is translated.
 async function translateLine(line: string, tr: Translator): Promise<string> {
@@ -113,8 +151,7 @@ async function translateLine(line: string, tr: Translator): Promise<string> {
       out.push(s);
       continue;
     }
-    const [res] = await tr(core);
-    out.push(lead + fixTerms(res?.translation_text ?? core) + trail);
+    out.push(lead + (await translateSentence(core, tr)) + trail);
   }
   return out.join("");
 }

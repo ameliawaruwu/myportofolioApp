@@ -165,7 +165,7 @@ export function EducationPage({ educations, lang, onBack }: { educations: Educat
       ) : (
         <div className="grid md:grid-cols-2 gap-5">
           {educations.map((e, i) => {
-            const [degreeTitle, major] = (e.degree || "").split(/\s+-\s+/);
+            const [degreeTitle, major] = (e.degree || "").split(/\s+-\s+/).filter((p) => p.trim() && p.trim() !== "-");
             return (
               <motion.div
                 key={e.id}
@@ -304,7 +304,7 @@ export function LaptopMockup({ project, className = "" }: { project: Project; cl
               loading="lazy"
               draggable={false}
               onError={() => setBroken(true)}
-              className="absolute inset-0 w-full h-full object-cover object-top"
+              className="absolute inset-0 w-full h-full object-contain"
             />
           ) : (
             <InitialsScreen title={project.title} />
@@ -434,7 +434,7 @@ export function ProjectDetailPage({
           {tv(project.tagline, lang) && (
             <p className="font-bold text-lg sm:text-xl text-slate-800 dark:text-white leading-snug">{tv(project.tagline, lang)}</p>
           )}
-          <p className="text-sm sm:text-base text-slate-600 dark:text-zinc-300 leading-relaxed whitespace-pre-line">{tv(project.description, lang)}</p>
+          <p className="text-sm sm:text-base text-slate-600 dark:text-zinc-300 leading-relaxed whitespace-pre-line text-justify">{tv(project.description, lang)}</p>
           <SkillChips skills={project.skills} />
           <div className="flex flex-wrap items-center gap-2.5">
             <ProjectLinks project={project} />

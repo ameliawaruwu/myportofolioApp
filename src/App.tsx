@@ -1038,7 +1038,8 @@ export default function App() {
           // Education
           setEduForm({
             institution: entity.institution || "",
-            degree: entity.degree || "",
+            // Drop the "-" placeholder left by the old separate degree-title field.
+            degree: String(entity.degree || "").split(/\s+-\s+/).filter((p) => p.trim() && p.trim() !== "-").join(" - "),
             startYear: String(entity.startYear || ""),
             endYear: String(entity.endYear || ""),
             gpa: entity.gpa || "",
@@ -1622,7 +1623,7 @@ export default function App() {
               </button>
             </div>
           ) : (
-            <motion.div layout className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
+            <motion.div layout className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
               <AnimatePresence>
                 {filteredProjects.map((proj, idx) => (
                   <motion.div
@@ -1632,123 +1633,105 @@ export default function App() {
                     animate={{ opacity: 1, y: 0, scale: 1 }}
                     exit={{ opacity: 0, scale: 0.9 }}
                     transition={{ duration: 0.4, delay: idx * 0.06 }}
-                    whileHover={{ y: -8 }}
-                    className="group flex flex-col justify-between rounded-[28px] border border-slate-200/90 dark:border-blue-500/20 bg-white dark:bg-[#2a1d33]/90 p-7 sm:p-8 shadow-md hover:shadow-2xl hover:shadow-blue-500/15 hover:border-blue-500/50 dark:hover:border-blue-400/40 transition-all duration-300 overflow-hidden"
+                    whileHover={{ y: -6 }}
+                    className="group flex flex-col rounded-[24px] border border-slate-200/90 dark:border-blue-500/20 bg-white dark:bg-[#2a1d33]/90 shadow-md hover:shadow-2xl hover:shadow-blue-500/15 hover:border-blue-500/50 dark:hover:border-blue-400/40 transition-all duration-300 overflow-hidden"
                   >
-                    <div className="space-y-6 flex-grow flex flex-col">
-                      {/* Top Header: Logo + Project Title + Pill Badge */}
-                      <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-4">
-                        <div className="flex items-start gap-4">
-                          {/* Thumbnail / Image Logo Box */}
-                          <div className="w-16 h-16 rounded-2xl border border-slate-200/80 dark:border-blue-500/30 bg-blue-50 dark:bg-blue-950/40 p-2 flex items-center justify-center shrink-0 shadow-inner group-hover:scale-110 group-hover:rotate-3 transition-all duration-300 overflow-hidden">
-                            <img
-                              src={proj.imageUrl}
-                              alt={proj.title}
-                              referrerPolicy="no-referrer"
-                              className="object-contain w-full h-full rounded-xl"
-                              onError={(e) => {
-                                (e.target as HTMLElement).style.display = 'none';
-                              }}
-                            />
-                          </div>
-                          <div className="space-y-1">
-                            {/* Kategori Proyek / Brand */}
-                            <p className="font-bold text-xs sm:text-sm tracking-wider uppercase text-slate-500 dark:text-zinc-400">
-                              {proj.skills && proj.skills[0] ? proj.skills[0] : "Featured Project"}
-                            </p>
-                            {/* Nama Proyek */}
-                            <h4 className="font-sans font-extrabold text-xl sm:text-2xl bg-gradient-to-r from-blue-600 via-sky-600 to-cyan-500 dark:from-blue-400 dark:via-sky-300 dark:to-cyan-400 bg-clip-text text-transparent leading-snug">
-                              {proj.title}
-                            </h4>
-                          </div>
-                        </div>
-
-                        {/* Pill Badge */}
-                        <div className="flex items-center gap-2 self-start">
-                          <span className="rounded-full px-4 py-1 text-xs font-extrabold bg-blue-50 dark:bg-blue-950/60 text-blue-600 dark:text-blue-400 border border-blue-200 dark:border-blue-800/40 whitespace-nowrap shadow-2xs">
-                            Portofolio
-                          </span>
-                        </div>
-                      </div>
-
-                      {/* Deskripsi dengan Bullet poin */}
-                      <div className="border-t border-slate-100 dark:border-blue-500/10 pt-4 flex-grow">
-                        <ul className="space-y-2.5">
-                          {parseBulletPoints(textVal(proj.description)).map((point, pIdx) => (
-                            <li
-                              key={pIdx}
-                              className="flex items-start gap-3 text-xs sm:text-sm text-slate-600 dark:text-zinc-300 leading-relaxed font-sans"
-                            >
-                              <span className="w-2 h-2 rounded-full bg-blue-600 dark:bg-blue-400 mt-1.5 shrink-0 shadow-sm shadow-blue-500/50" />
-                              <span>{point}</span>
-                            </li>
-                          ))}
-                        </ul>
-                      </div>
-
-                      {/* Tech Stack Badges */}
-                      {proj.skills && proj.skills.length > 0 && (
-                        <div className="flex flex-wrap gap-2 pt-3 border-t border-slate-100 dark:border-blue-500/10">
-                          {proj.skills.map((s, index) => (
-                            <motion.span
-                              key={index}
-                              whileHover={{ scale: 1.05 }}
-                              className="px-3 py-1 rounded-xl text-xs font-bold bg-blue-50 dark:bg-blue-950/40 text-blue-700 dark:text-blue-300 border border-blue-200/70 dark:border-blue-800/40 transition-colors"
-                            >
-                              {s}
-                            </motion.span>
-                          ))}
-                        </div>
-                      )}
-                    </div>
-
-                    {/* Open the project's own page */}
+                    {/* Project screenshot: shown whole, a blurred copy fills the leftover space */}
                     <button
                       onClick={() => openProject(proj.id)}
-                      className="mt-5 w-full inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-2xl border-2 border-blue-200 dark:border-blue-500/30 text-blue-700 dark:text-sky-300 text-xs sm:text-sm font-extrabold hover:bg-blue-50 dark:hover:bg-blue-950/50 transition-colors cursor-pointer"
+                      aria-label={lang === "id" ? `Lihat detail ${proj.title}` : `View ${proj.title} details`}
+                      className="relative block aspect-video w-full overflow-hidden bg-blue-50 dark:bg-blue-950/40 border-b border-slate-100 dark:border-blue-500/10 cursor-pointer"
                     >
-                      {lang === "id" ? "Lihat Detail" : "See Details"}
-                      <ArrowRight size={16} />
+                      {proj.imageUrl ? (
+                        <>
+                          <img
+                            aria-hidden
+                            src={convertDriveToDirectImage(proj.imageUrl)}
+                            alt=""
+                            referrerPolicy="no-referrer"
+                            className="absolute inset-0 w-full h-full object-cover scale-110 blur-2xl opacity-40"
+                          />
+                          <img
+                            src={convertDriveToDirectImage(proj.imageUrl)}
+                            alt={proj.title}
+                            loading="lazy"
+                            referrerPolicy="no-referrer"
+                            className="relative w-full h-full object-contain transition-transform duration-500 group-hover:scale-105"
+                            onError={(e) => {
+                              (e.target as HTMLElement).style.display = "none";
+                            }}
+                          />
+                        </>
+                      ) : (
+                        <span className="absolute inset-0 flex items-center justify-center text-4xl font-black bg-gradient-to-r from-blue-600 to-sky-600 bg-clip-text text-transparent">
+                          {proj.title.trim().slice(0, 2).toUpperCase()}
+                        </span>
+                      )}
                     </button>
 
-                    {/* Bottom Action Buttons */}
-                    <div className="border-t border-slate-100 dark:border-blue-500/10 pt-4 mt-5 flex items-center justify-between gap-6">
-                      {proj.repoUrl ? (
-                        <motion.a
-                          whileHover={{ x: 3 }}
-                          href={proj.repoUrl}
-                          target="_blank"
-                          rel="noopener noreferrer"
-                          className="flex items-center gap-2 text-xs sm:text-sm font-extrabold text-slate-700 dark:text-zinc-200 hover:text-blue-600 dark:hover:text-blue-400 transition-colors group/link"
-                        >
-                          <Github size={18} className="group-hover/link:scale-110 transition-transform text-blue-600 dark:text-blue-400" />
-                          <span>Lihat Kode</span>
-                        </motion.a>
-                      ) : (
-                        <span className="flex items-center gap-2 text-xs sm:text-sm font-bold text-slate-400 dark:text-zinc-600 cursor-not-allowed">
-                          <Github size={18} />
-                          <span>Lihat Kode</span>
-                        </span>
+                    <div className="flex flex-col flex-grow p-4 gap-2.5">
+                      <div>
+                        <h4 className="font-sans font-extrabold text-lg bg-gradient-to-r from-blue-600 via-sky-600 to-cyan-500 dark:from-blue-400 dark:via-sky-300 dark:to-cyan-400 bg-clip-text text-transparent leading-snug">
+                          {proj.title}
+                        </h4>
+                        {textVal(proj.tagline) && (
+                          <p className="text-xs font-bold text-slate-700 dark:text-zinc-200 leading-snug line-clamp-1">{textVal(proj.tagline)}</p>
+                        )}
+                      </div>
+
+                      {/* Short description (the full text is on the detail page) */}
+                      <p className="text-xs text-slate-600 dark:text-zinc-300 leading-relaxed line-clamp-2 flex-grow">
+                        {textVal(proj.description)}
+                      </p>
+
+                      {proj.skills && proj.skills.length > 0 && (
+                        <div className="flex items-center gap-1.5 overflow-hidden">
+                          {proj.skills.slice(0, 2).map((s, index) => (
+                            <span
+                              key={index}
+                              className="px-2 py-0.5 rounded-lg text-[11px] font-bold whitespace-nowrap bg-blue-50 dark:bg-blue-950/40 text-blue-700 dark:text-blue-300 border border-blue-200/70 dark:border-blue-800/40"
+                            >
+                              {s}
+                            </span>
+                          ))}
+                          {proj.skills.length > 2 && (
+                            <span className="text-[11px] font-bold text-blue-600 dark:text-blue-300">+{proj.skills.length - 2}</span>
+                          )}
+                        </div>
                       )}
 
-                      {proj.demoUrl ? (
-                        <motion.a
-                          whileHover={{ scale: 1.04 }}
-                          whileTap={{ scale: 0.96 }}
-                          href={proj.demoUrl}
-                          target="_blank"
-                          rel="noopener noreferrer"
-                          className="flex items-center gap-2 px-5 py-2.5 rounded-2xl bg-gradient-to-r from-blue-600 to-sky-600 hover:from-blue-700 hover:to-sky-700 text-white text-xs sm:text-sm font-extrabold shadow-md shadow-blue-500/30 transition-all"
+                      <div className="border-t border-slate-100 dark:border-blue-500/10 pt-3 flex items-center gap-2">
+                        <button
+                          onClick={() => openProject(proj.id)}
+                          className="inline-flex items-center gap-1 text-xs font-extrabold text-blue-700 dark:text-sky-300 hover:underline cursor-pointer mr-auto"
                         >
-                          <span>Aplikasi Langsung</span>
-                          <ExternalLink size={16} />
-                        </motion.a>
-                      ) : (
-                        <span className="flex items-center gap-2 px-5 py-2.5 rounded-2xl bg-slate-100 dark:bg-zinc-800 text-slate-400 dark:text-zinc-500 text-xs sm:text-sm font-bold cursor-not-allowed">
-                          <span>Aplikasi Langsung</span>
-                          <ExternalLink size={16} />
-                        </span>
-                      )}
+                          {lang === "id" ? "Lihat Detail" : "See Details"}
+                          <ArrowRight size={13} />
+                        </button>
+                        {proj.repoUrl && (
+                          <a
+                            href={proj.repoUrl}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            aria-label={lang === "id" ? "Lihat kode" : "View code"}
+                            title={lang === "id" ? "Lihat kode" : "View code"}
+                            className="w-8 h-8 rounded-xl border border-blue-200 dark:border-blue-500/30 flex items-center justify-center text-blue-600 dark:text-blue-300 hover:bg-blue-50 dark:hover:bg-blue-950/50 transition-colors"
+                          >
+                            <Github size={15} />
+                          </a>
+                        )}
+                        {proj.demoUrl && (
+                          <a
+                            href={proj.demoUrl}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="flex items-center gap-1.5 h-8 px-3 rounded-xl bg-gradient-to-r from-blue-600 to-sky-600 hover:from-blue-700 hover:to-sky-700 text-white text-xs font-extrabold shadow-md shadow-blue-500/30 transition-all whitespace-nowrap"
+                          >
+                            <span>Demo</span>
+                            <ExternalLink size={13} />
+                          </a>
+                        )}
+                      </div>
                     </div>
                   </motion.div>
                 ))}
@@ -2013,10 +1996,18 @@ export default function App() {
         onClose={() => setIsCmsModalOpen(false)}
         adminTab={adminTab}
         cmsActionType={cmsActionType}
+        cmsTargetId={cmsTargetId}
+        setCmsTargetId={setCmsTargetId}
         projectForm={projectForm}
         setProjectForm={setProjectForm}
+        projectFile={projectFile}
+        setProjectFile={setProjectFile}
+        projects={projects}
         skillForm={skillForm}
         setSkillForm={setSkillForm}
+        skillFile={skillFile}
+        setSkillFile={setSkillFile}
+        educations={educations}
         eduForm={eduForm}
         setEduForm={setEduForm}
         expForm={expForm}

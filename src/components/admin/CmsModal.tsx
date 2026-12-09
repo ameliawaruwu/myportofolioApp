@@ -318,38 +318,18 @@ export const CmsModal: React.FC<CmsModalProps> = ({
                     />
                   </div>
 
-                  {/* Beranda shows "degree" split on " - " into title + major, so edit them separately. */}
-                  {(() => {
-                    const [title = "", ...rest] = String(eduForm.degree || "").split(/\s+-\s+/);
-                    const major = rest.join(" - ");
-                    const setDegree = (tTitle: string, tMajor: string) =>
-                      setEduForm({ ...eduForm, degree: tMajor.trim() ? `${tTitle} - ${tMajor}` : tTitle });
-                    return (
-                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                        <div className="space-y-1">
-                          <label className="text-xs font-bold text-slate-500">Gelar / Jenjang</label>
-                          <input
-                            type="text"
-                            required
-                            value={title}
-                            onChange={(e) => setDegree(e.target.value, major)}
-                            className="w-full px-4 py-2.5 rounded-2xl border border-blue-100 dark:border-blue-500/20 bg-transparent text-sm focus:outline-none focus:border-blue-300 focus:ring-2 focus:ring-blue-200/60 dark:focus:border-blue-400/50 dark:focus:ring-blue-500/20"
-                            placeholder="Sarjana Komputer (S.Kom)"
-                          />
-                        </div>
-                        <div className="space-y-1">
-                          <label className="text-xs font-bold text-slate-500">Jurusan / Program Studi</label>
-                          <input
-                            type="text"
-                            value={major}
-                            onChange={(e) => setDegree(title, e.target.value)}
-                            className="w-full px-4 py-2.5 rounded-2xl border border-blue-100 dark:border-blue-500/20 bg-transparent text-sm focus:outline-none focus:border-blue-300 focus:ring-2 focus:ring-blue-200/60 dark:focus:border-blue-400/50 dark:focus:ring-blue-500/20"
-                            placeholder="Teknik Informatika"
-                          />
-                        </div>
-                      </div>
-                    );
-                  })()}
+                  {/* One field for the programme; a degree title, if any, can be typed into it too. */}
+                  <div className="space-y-1">
+                    <label className="text-xs font-bold text-slate-500">Jurusan / Program Studi</label>
+                    <input
+                      type="text"
+                      required
+                      value={eduForm.degree}
+                      onChange={(e) => setEduForm({ ...eduForm, degree: e.target.value })}
+                      className="w-full px-4 py-2.5 rounded-2xl border border-blue-100 dark:border-blue-500/20 bg-transparent text-sm focus:outline-none focus:border-blue-300 focus:ring-2 focus:ring-blue-200/60 dark:focus:border-blue-400/50 dark:focus:ring-blue-500/20"
+                      placeholder="Diploma III Sistem Informasi"
+                    />
+                  </div>
 
                   <div className="space-y-1">
                     <label className="text-xs font-bold text-slate-500">IPK / GPA (opsional)</label>
