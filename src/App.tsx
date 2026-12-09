@@ -343,8 +343,8 @@ function ModernExperienceCarousel<T = any>({ items, renderCard, columns = 2 }: M
 
   useEffect(() => {
     const handleResize = () => {
-      // Desktop (>=1024px): `columns` cards (default 2, or 3 for certifications!), Tablet (768-1023px): 2 cards, Mobile (<768px): 1 card
-      setPerPage(window.innerWidth < 768 ? 1 : window.innerWidth < 1024 ? Math.min(2, columns) : columns);
+      // Desktop (>=960px): `columns` cards (default 2, or 3 for certifications!), Tablet (768-959px): 2 cards, Mobile (<768px): 1 card
+      setPerPage(window.innerWidth < 768 ? 1 : window.innerWidth < 960 ? Math.min(2, columns) : columns);
     };
     handleResize();
     window.addEventListener("resize", handleResize);

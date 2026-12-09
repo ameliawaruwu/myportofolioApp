@@ -2,6 +2,9 @@
 @import "tailwindcss";
 
 @theme {
+  /* lg mulai 960px: mode "situs desktop" di HP (lebar ~980px) tetap dapat tata letak desktop */
+  --breakpoint-lg: 60rem;
+
   --font-sans: "Poppins", ui-sans-serif, system-ui, sans-serif;
   --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, monospace;
   --font-script: "Great Vibes", "Segoe Script", cursive;

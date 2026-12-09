@@ -318,6 +318,7 @@ function LanguagesCard({ languages, lang }: { languages: SpokenLanguage[]; lang:
         {L(lang, "BAHASA", "LANGUAGES")}
       </span>
       <div className="flex items-center gap-2.5 min-h-[6rem]">
+        {languages.length === 0 && <p className="text-sm italic text-slate-500 dark:text-slate-400">{L(lang, "Belum ada bahasa.", "No languages yet.")}</p>}
         <ul className="space-y-2 min-w-0">
           {languages.map((l, i) => (
             <li key={`${l.name}-${i}`} className="flex items-center gap-2.5 min-w-0">
@@ -457,7 +458,7 @@ export function HomeSection({
               >
                 {L(lang, "PENGALAMAN", "EXPERIENCE")}
               </span>
-              {expList.length === 0 && <p className="text-sm text-slate-500">-</p>}
+              {expList.length === 0 && <p className="text-sm italic text-slate-500 dark:text-slate-400">{L(lang, "Belum ada pengalaman.", "No experience yet.")}</p>}
               <ul className="space-y-3">
                 {expList.map((e) => (
                   <li key={e.id} className="leading-tight">
@@ -471,7 +472,7 @@ export function HomeSection({
               {onOpenDetail && <OpenHint label={L(lang, `Lihat detail (${experiences.length})`, `View details (${experiences.length})`)} className="text-blue-700 dark:text-blue-200" />}
             </CollageCard>
 
-            {languages.length > 0 && <LanguagesCard languages={languages} lang={lang} />}
+            <LanguagesCard languages={languages} lang={lang} />
           </div>
 
           {/* ---------- Centre: the greeting, sitting on the blob */}
@@ -516,11 +517,12 @@ export function HomeSection({
 
           {/* ---------- Left column: certifications, education, skills */}
           <div className="contents lg:flex lg:col-span-4 lg:col-start-1 lg:row-start-1 lg:flex-col lg:gap-6 lg:pt-20">
-            {certifications.length > 0 && (
+            {(
               <CollageCard tilt={3} delay={0.1} onOpen={open("certifications")} openLabel={L(lang, "Lihat detail sertifikat & prestasi", "View certificates & awards")} className="order-5 lg:order-none group bg-gradient-to-br from-amber-100 via-yellow-50 to-white dark:from-amber-500/15 dark:to-[#2a1d33] dark:via-[#2a1d33] p-5">
                 <CardHeading className="text-amber-700 dark:text-amber-200 flex items-center gap-2">
                   <Award className="w-5 h-5" /> {L(lang, "Sertifikat & Prestasi", "Certificates & Awards")}
                 </CardHeading>
+                {certifications.length === 0 && <p className="text-sm italic text-slate-500 dark:text-slate-400">{L(lang, "Belum ada sertifikat atau prestasi.", "No certificates or awards yet.")}</p>}
                 <ul className="space-y-2.5">
                   {[...certifications]
                     .sort((a, b) => Number(!!b.featured) - Number(!!a.featured))
@@ -559,7 +561,7 @@ export function HomeSection({
               <CardHeading className="relative text-blue-700 dark:text-blue-200 flex items-center gap-2 justify-end">
                 <GraduationCap className="w-5 h-5" /> {L(lang, "Pendidikan", "Education")}
               </CardHeading>
-              {educations.length === 0 && <p className="relative text-sm text-slate-500">-</p>}
+              {educations.length === 0 && <p className="relative text-sm italic text-slate-500 dark:text-slate-400">{L(lang, "Belum ada pendidikan.", "No education yet.")}</p>}
               <div className="relative space-y-4">
                 {/* Beranda shows only the latest (college) entry; the rest, e.g. high school, stay on the detail page. */}
                 {educations.slice(0, 1).map((e) => {
@@ -622,7 +624,7 @@ export function HomeSection({
               </div>
             )}
 
-            {softSkills.length > 0 && (
+            {(
               <CollageCard
                 tilt={2}
                 delay={0.3}
@@ -633,6 +635,7 @@ export function HomeSection({
                 <CardHeading className="text-white text-xl md:text-2xl [text-shadow:2px_2px_0_#a084ec,-1px_-1px_0_#a084ec,1px_-1px_0_#a084ec,-1px_1px_0_#a084ec]">
                   Soft Skills
                 </CardHeading>
+                {softSkills.length === 0 && <p className="text-sm italic text-sky-800/70 dark:text-sky-200/70">{L(lang, "Belum ada soft skill.", "No soft skills yet.")}</p>}
                 <div className="flex flex-wrap gap-2">
                   {softSkills.slice(0, 9).map((s, i) => (
                     <span
