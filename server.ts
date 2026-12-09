@@ -193,32 +193,19 @@ async function startServer() {
         res.json(profile);
         return;
       }
+      // Nothing saved yet: an empty profile, filled in from the admin panel.
       const fallback = {
-        fullName: "Amelia Waruwu",
+        fullName: "",
         avatarUrl: "",
-        heroBadge: { id: "Tersedia untuk Kolaborasi", en: "Available for Opportunities" },
-        heroTitle: { id: "Halo, saya Amel", en: "Hello, I am Amel" },
-        heroSubtitle: {
-          id: "Web Developer Specialist & Frontend Engineer profesional",
-          en: "Professional Web Developer Specialist & Frontend Engineer",
-        },
-        aboutCardTitle: { id: "Narasi Amelia", en: "Amel's Narrative" },
-        aboutCardSubtitle: { id: "Full-Stack Engineer & Frontend Specialist", en: "Full-Stack Engineer & Frontend Specialist" },
-        aboutMe: {
-          id: "Saya adalah seorang developer web yang berfokus pada pembangunan aplikasi modern, cepat, dan responsif menggunakan teknologi terbaru.",
-          en: "I am a web developer focusing on building modern, fast, and responsive applications using the latest technologies.",
-        },
+        aboutCardSubtitle: { id: "", en: "" },
+        aboutMe: { id: "", en: "" },
         cvUrl: "",
-        aboutPhotos: [],
-        contactEmail: "ameliawaruwu50@gmail.com",
+        languages: { id: "", en: "" },
+        contactEmail: "",
         contactLinkedin: "",
         contactWhatsapp: "",
         contactGithub: "",
         contactInstagram: "",
-        footerQuote: {
-          id: "Berkomitmen pada arsitektur bersih berkinerja tinggi",
-          en: "Dedicated to high-performance clean architecture",
-        },
       };
       res.json(fallback);
     } catch (err: any) {
@@ -954,7 +941,7 @@ async function startServer() {
   });
 }
 
-// Helper function to seed data if collections/files are empty
+// Startup seeding: only the admin account (from env); site content starts empty.
 async function seedDatabaseIfEmpty() {
   try {
     const data = await loadDB();
@@ -983,138 +970,7 @@ async function seedDatabaseIfEmpty() {
       console.warn("No admin account yet: set ADMIN_EMAIL and ADMIN_PASSWORD (min 8 chars) in .env and restart.");
     }
 
-    // 2. Seed default profile settings if empty
-    if (!data.profileSettings["main"]) {
-      data.profileSettings["main"] = {
-        heroTitle: {
-          id: "Halo, Saya Amel 🚀",
-          en: "Hello, I am Amel 🚀",
-        },
-        heroSubtitle: {
-          id: "Full-Stack Web Developer & Frontend Specialist",
-          en: "Full-Stack Web Developer & Frontend Specialist",
-        },
-        aboutMe: {
-          id: "Saya adalah seorang Software Engineer yang berfokus pada pembuatan website modern berkualitas tinggi. Dengan keahlian mendalam di React, Node.js, dan Firebase, saya membangun sistem yang cepat, aman, dan responsif sesuai kebutuhan industri.",
-          en: "I am a Software Engineer focused on crafting high-quality, modern web applications. With in-depth expertise in React, Node.js, and Firebase, I build fast, secure, and responsive systems customized for industry needs.",
-        },
-        cvUrl: "https://example.com/amel-resume.pdf",
-      };
-      console.log("Seeded default profile settings.");
-      modified = true;
-    }
-
-    // 3. Seed default skills if empty
-    if (data.skills.length === 0) {
-      const defaultSkills = [
-        { name: "React.js", category: "Frontend", iconUrl: null },
-        { name: "Tailwind CSS", category: "Frontend", iconUrl: null },
-        { name: "TypeScript", category: "Frontend", iconUrl: null },
-        { name: "Node.js", category: "Backend", iconUrl: null },
-        { name: "Express.js", category: "Backend", iconUrl: null },
-        { name: "MySQL", category: "Backend", iconUrl: null },
-        { name: "Git & GitHub", category: "Tools", iconUrl: null },
-        { name: "VS Code", category: "Tools", iconUrl: null },
-      ];
-      for (const sk of defaultSkills) {
-        data.skills.push({
-          id: Date.now() + "-" + Math.round(Math.random() * 1e9),
-          ...sk,
-        });
-      }
-      console.log("Seeded default skills.");
-      modified = true;
-    }
-
-    // 4. Seed default experiences if empty
-    if (data.experiences.length === 0) {
-      data.experiences.push({
-        id: "exp_1",
-        company: "TechInovasi Digital",
-        role: "Lead Frontend Engineer",
-        startDate: "2024-01-15",
-        endDate: null,
-        description: {
-          id: "Memimpin tim beranggotakan 4 orang untuk mengembangkan aplikasi web enterprise responsif berbasis React dan Redux Toolkit. Mengoptimalkan performa loading page hingga 45%.",
-          en: "Led a 4-person frontend team to build responsive enterprise web applications using React and Redux Toolkit. Optimized loading speed and performance by up to 45%.",
-        },
-      });
-      data.experiences.push({
-        id: "exp_2",
-        company: "Solusi Software Nusantara",
-        role: "Junior Web Developer",
-        startDate: "2022-06-01",
-        endDate: "2023-12-31",
-        description: {
-          id: "Membangun API menggunakan Node.js dan Express, mengintegrasikan autentikasi JWT, dan memelihara modul frontend e-commerce menggunakan Tailwind CSS.",
-          en: "Built backend APIs using Node.js and Express, integrated secure JWT authentication, and maintained dynamic e-commerce frontend modules styled with Tailwind CSS.",
-        },
-      });
-      console.log("Seeded default experiences.");
-      modified = true;
-    }
-
-    // 5. Seed default educations if empty
-    if (data.educations.length === 0) {
-      data.educations.push({
-        id: "edu_1",
-        institution: "Universitas Bina Nusantara",
-        degree: "Sarjana Komputer (S.Kom) - Teknik Informatika",
-        startYear: 2018,
-        endYear: 2022,
-      });
-      console.log("Seeded default educations.");
-      modified = true;
-    }
-
-    // 6. Seed default certifications if empty
-    if (data.certifications.length === 0) {
-      data.certifications.push({
-        id: "cert_1",
-        title: "Google UX Design Professional Certificate",
-        issuer: "Coursera",
-        credentialUrl: "https://coursera.org/verify/example-ux",
-      });
-      data.certifications.push({
-        id: "cert_2",
-        title: "AWS Certified Developer - Associate",
-        issuer: "Amazon Web Services (AWS)",
-        credentialUrl: "https://aws.amazon.com/verification",
-      });
-      console.log("Seeded default certifications.");
-      modified = true;
-    }
-
-    // 7. Seed default projects if empty
-    if (data.projects.length === 0) {
-      data.projects.push({
-        id: "proj_1",
-        title: "E-Commerce Premium AmelShop",
-        imageUrl: "https://images.unsplash.com/photo-1557821552-17105176677c?w=800&auto=format&fit=crop&q=60",
-        demoUrl: "https://example-shop.com",
-        repoUrl: "https://github.com/amel/shop-premium",
-        description: {
-          id: "Platform belanja online mewah yang mendukung katalog dinamis, keranjang belanja interaktif, pembayaran multipihak, dan pelacakan pesanan real-time.",
-          en: "A premium online shopping platform featuring a dynamic product catalog, interactive cart management, payment integration, and real-time order tracking.",
-        },
-        skills: ["React.js", "Tailwind CSS", "Node.js", "MySQL"],
-      });
-
-      data.projects.push({
-        id: "proj_2",
-        title: "Sistem Manajemen Rumah Sakit",
-        imageUrl: "https://images.unsplash.com/photo-1576091160399-112ba8d25d1d?w=800&auto=format&fit=crop&q=60",
-        demoUrl: "",
-        repoUrl: "https://github.com/amel/hospital-cms",
-        description: {
-          id: "Aplikasi portal administrasi rumah sakit untuk pencatatan pasien, penjadwalan janji dokter, manajemen resep, dan laporan statistik internal.",
-          en: "A hospital administration portal for patient onboarding, scheduling doctor appointments, digital prescription logs, and reporting analytics dashboards.",
-        },
-        skills: ["React.js", "TypeScript", "Express.js", "MySQL"],
-      });
-      console.log("Seeded default projects.");
-      modified = true;
-    }
+    // No sample content is seeded: everything on the site comes from the admin panel.
 
     if (modified) {
       await saveDB(data);
